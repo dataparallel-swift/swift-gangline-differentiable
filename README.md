@@ -2,6 +2,21 @@
 
 Generate forward- and/or reverse-mode derivatives of Gangline programs.
 
+## Scope
+
+Explore forward- and reverse-mode differentiation of Gangline programs.
+
+## Research and development
+
+Run the standalone [reconstruction probe](scripts/ad-reconstruction-probe.swift)
+with `scripts/run-linux.sh swift scripts/ad-reconstruction-probe.swift`, or
+`swift scripts/ad-reconstruction-probe.swift` on macOS. It checks small concrete
+array and scalar tape mechanisms, not the historical benchmark claims.
+
+Check portable Markdown links and diagrams with
+`python3 scripts/check-research-docs.py`. This checks local targets, including
+heading anchors, and rejects links to excluded evidence or outside the repository.
+
 ## Development tooling
 
 The package is a manifest-only scaffold with no buildable library or test targets
