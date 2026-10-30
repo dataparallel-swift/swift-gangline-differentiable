@@ -1,0 +1,118 @@
+# Automatic generation: working design
+
+**Audience:** Contributors choosing and implementing the differentiation pipeline.
+**Status:** Working proposal, recorded October 30, 2026, against the validated
+benchmark reference. Automatic generation is not implemented. This is a
+starting point for investigation, not a frozen architecture or public API.
+
+## Starting point and intended boundary
+
+We have a complete handwritten upstream Gangline target with an ordinary primal,
+augmented forward, explicit residuals and seeded reverse. Its correctness and
+execution costs are established for the bounded shared-producer example. The
+[worked split](SHARED-PRODUCER-SPLIT.md) owns its mathematics;
+[benchmark guide](BENCHMARK-REFERENCE.md) owns measurement and specialization
+evidence and its limits. This validates an execution shape, not a transformation.
+
+The proposal is to separate the transformation engine from user-facing syntax:
+
+```text
+Program declaration
+        |
+        v
+Explicit values, scalar expressions and dependencies
+        |
+        v
+Activity, residual demand and reverse transformation
+        |
+        v
+Concrete Swift / upstream Gangline source
+        |
+        v
+Ordinary Swift compilation and numerical execution
+```
+
+The intermediate representation belongs to generation. Emitted numerical code
+should have concrete dependencies, storage and accumulation, rather than execute
+by traversing that representation. This does not mandate one giant function:
+separate passes, residual records and concrete numerical regions remain useful.
+The [current repository](ARCHITECTURE.md) contains only reference/benchmark code.
+Generation must not recreate a runtime interpreter as its numerical execution path.
+
+### Establish the transformation engine
+
+Start with a small internal symbolic declaration for the same shared-producer
+example. Represent input identities, elementary scalar expressions, map, gather
+and reduction explicitly. Represent `sin(p*x)` and squaring through elementary
+operations rather than introducing another specialized scaled-sine operation.
+
+From that declaration, derive the primal, augmented forward, residual schema and
+seeded reverse. Neither the declaration nor the generator should contain the
+sample's complete handwritten reverse equations. Reusable elementary and array
+rules are expected; matching a known program to a canned reverse template would
+not meet this objective.
+
+The initial internal declaration is a fixture for developing the engine. It does
+not settle the public syntax or by itself complete the frontend requirement.
+
+### Derive sharing, residuals and accumulation
+
+Use explicit value identity to recognize the shared producer. Its two consumers
+must contribute to one cotangent before reversing the producer. Derive captured
+scalar contributions and their reduction as well as vector cotangents.
+
+Residual selection can initially be conservative, but record the local reverse
+demands that justify saved information. This gives later pruning and recomputation
+a place to grow. Shapes/routing and their association with the saved execution
+must remain explicit. Numerical zero seeds are not an activity analysis.
+
+### Lower to the validated concrete shape
+
+Include a few bounded lowering rules immediately: fuse single-use map/reduce and
+gather/reduce streams, preserve the shared materialization, and combine compatible
+reverse work. A general whole-DAG optimizer is not required first, but emitting
+avoidable square/gather arrays would miss the validated baseline.
+
+Keep each concrete producer visible through its terminal. The specialization
+report demonstrates why an opaque stored Pull boundary can retain per-element
+dispatch even when allocator counts are zero. The current reference's inline
+hints are evidence for this requirement, not a promise that a particular hint
+will guarantee fusion on every compiler.
+
+Reduction algorithm and floating-point grouping are explicit lowering policy.
+The tree and chunked references have matching controls for their respective
+groupings; generation must not silently substitute one numerical policy for
+another while claiming bitwise equivalence.
+
+### Compile, inspect and extend the generated result
+
+Keep emitted Swift inspectable and compile it as a separate client of upstream
+Gangline. Compare it with the handwritten target, independent derivative oracles
+and matched loop controls. Check allocation behavior and optimized hot-loop code
+as well as elapsed time. Source layout need not match the reference text exactly.
+
+Extend beyond the original example to repeated consumers, independent equal-valued
+inputs, duplicate outputs and inactive roots. These distinguish a reusable
+transformation from an implementation accidentally specialized to one example.
+Preserve snapshot safety, arbitrary seeds and repeated reverse execution.
+
+## Frontend alternatives
+
+Stored upstream Pull closures do not expose their original Swift syntax. A source
+frontend or compiler integration must capture structure before that boundary;
+an executable symbolic declaration must construct it explicitly.
+
+## Local derivative providers and later growth
+
+Begin with elementary scalar and array rules. Keep local derivative provision
+separate from structural wiring so compiler AD, explicit forward/residual/reverse
+rules or another scalar provider can be introduced later. Transparent support for
+arbitrary existing Double functions is a separate problem, not an initial promise.
+No requirement to wrap each scalar function in a struct is selected here.
+
+Residual pruning, save/recompute policy, workspace reuse, larger-scale fusion and
+scheduling can grow incrementally. Higher derivatives, parallel reverse and GPU
+execution require their own contracts and evidence. The first milestone does not
+depend on private companion sources or a complete optimizer.
+
+## First proposed checkpoint

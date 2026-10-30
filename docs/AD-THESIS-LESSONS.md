@@ -298,8 +298,9 @@ compiler plugin, mainly on maintenance grounds; host-language metaprogramming
 provides static control flow such as unrolling and model assembly. The stated
 cost is lost sharing. The thesis cites observable-sharing recovery
 [Gill 2009; McDonell et al. 2013] as non-trivial to implement and chooses
-explicit sharing instead (p. 189). This bears directly on the choice between symbolic declarations, source
-transformation and compiler integration.
+explicit sharing instead (p. 189). This bears directly on the symbolic
+declaration, macro and compiler routes in the
+[generation design](AUTOMATIC-GENERATION-DESIGN.md#frontend-alternatives).
 
 ## Fusion, lifetimes and parallelism are open
 

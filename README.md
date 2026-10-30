@@ -14,6 +14,10 @@ seeded reverse for the shared nonlinear producer. It imports only upstream
 Gangline and Foundation. [Reference measurements and controls](docs/BENCHMARK-REFERENCE.md)
 explain the target and its current execution costs.
 
+The [automatic-generation working design](docs/AUTOMATIC-GENERATION-DESIGN.md)
+records the proposed next phase, alternatives and open questions before they
+become concrete implementation tasks.
+
 Run the standalone [reconstruction probe](scripts/ad-reconstruction-probe.swift)
 with `scripts/run-linux.sh swift scripts/ad-reconstruction-probe.swift`, or
 `swift scripts/ad-reconstruction-probe.swift` on macOS. It checks small concrete
