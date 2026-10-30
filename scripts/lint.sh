@@ -18,8 +18,11 @@ if ! command -v "${linter}" >/dev/null 2>&1 || [[ "$("${linter}" version)" != "$
   exit 1
 fi
 
-"${linter}" lint --config "${ROOT_DIR}/.swiftlint.yml" --strict --no-cache --quiet \
-  "${ROOT_DIR}/Package.swift" \
-  "${ROOT_DIR}/Sources" \
-  "${ROOT_DIR}/Tests" \
-  "$@"
+paths=("${ROOT_DIR}/Package.swift")
+for directory in Sources Tests Benchmarks; do
+  if [[ -d "${ROOT_DIR}/${directory}" ]]; then
+    paths+=("${ROOT_DIR}/${directory}")
+  fi
+done
+
+"${linter}" lint --config "${ROOT_DIR}/.swiftlint.yml" --strict --no-cache --quiet "${paths[@]}" "$@"

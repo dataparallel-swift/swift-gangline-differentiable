@@ -22,8 +22,11 @@ if [[ "$("${formatter}" --version)" != "${VERSION}" ]]; then
   exit 1
 fi
 
-"${formatter}" --cache ignore \
-  "${ROOT_DIR}/Package.swift" \
-  "${ROOT_DIR}/Sources" \
-  "${ROOT_DIR}/Tests" \
-  "$@"
+paths=("${ROOT_DIR}/Package.swift")
+for directory in Sources Tests Benchmarks; do
+  if [[ -d "${ROOT_DIR}/${directory}" ]]; then
+    paths+=("${ROOT_DIR}/${directory}")
+  fi
+done
+
+"${formatter}" --cache ignore "${paths[@]}" "$@"

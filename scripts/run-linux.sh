@@ -19,6 +19,8 @@ Options must precede the command. Existing environment overrides still work.
   --help                  Show this help.
 
 On native Linux, --swift/--image do not install or switch the host toolchain.
+On macOS, GANGLINE_PATH (default ../swift-gangline) is mounted read-only when
+present and translated to its container path. Other commands can run without it.
 EOF
 }
 
@@ -73,6 +75,36 @@ container_args=(
   --volume "${ROOT_DIR}:/workspace"
   --workdir /workspace
 )
+gangline_host_path="${GANGLINE_PATH:-${ROOT_DIR}/../swift-gangline}"
+if [[ "${gangline_host_path}" != /* ]]; then
+  gangline_host_path="${ROOT_DIR}/${gangline_host_path}"
+fi
+if [[ -f "${gangline_host_path}/Package.swift" ]]; then
+  gangline_host_path="$(cd "${gangline_host_path}" && pwd -P)"
+  container_args+=(
+    --volume "${gangline_host_path}:/dependencies/swift-gangline:ro"
+    --env GANGLINE_PATH=/dependencies/swift-gangline
+  )
+elif [[ -n "${GANGLINE_PATH:-}" ]]; then
+  echo "error: GANGLINE_PATH must contain a Package.swift: ${gangline_host_path}" >&2
+  exit 2
+fi
+if [[ "${GANGLINE_SWIFT_AD_CONTROLS:-0}" == "1" ]]; then
+  differentiation_host_path="${SWIFT_DIFFERENTIATION_PATH:-${ROOT_DIR}/../../swift-differentiation}"
+  if [[ "${differentiation_host_path}" != /* ]]; then
+    differentiation_host_path="${ROOT_DIR}/${differentiation_host_path}"
+  fi
+  if [[ ! -f "${differentiation_host_path}/Package.swift" ]]; then
+    echo "error: Swift AD controls need SWIFT_DIFFERENTIATION_PATH with a Package.swift" >&2
+    exit 2
+  fi
+  differentiation_host_path="$(cd "${differentiation_host_path}" && pwd -P)"
+  container_args+=(
+    --volume "${differentiation_host_path}:/dependencies/swift-differentiation:ro"
+    --env SWIFT_DIFFERENTIATION_PATH=/dependencies/swift-differentiation
+    --env GANGLINE_SWIFT_AD_CONTROLS=1
+  )
+fi
 for name in \
   SWIFT_BUILD_CONFIGURATION SWIFT_SCRATCH_PATH \
   GANGLINE_TEST_SCRATCH_PATH GANGLINE_TSAN_SCRATCH_PATH \

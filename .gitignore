@@ -13,3 +13,6 @@ DerivedData/
 
 # Retired initial brief; README.md owns the preserved project scope.
 /INITIAL.md
+
+# Generated benchmark evidence is local; commit summaries and methodology.
+/Results/

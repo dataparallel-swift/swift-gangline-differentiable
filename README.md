@@ -8,6 +8,12 @@ Explore forward- and reverse-mode differentiation of Gangline programs.
 
 ## Research and development
 
+The complete handwritten [upstream Gangline reference](Benchmarks/Reference/GanglineProgram.swift)
+contains the ordinary primal, augmented forward, explicit residual record and
+seeded reverse for the shared nonlinear producer. It imports only upstream
+Gangline and Foundation. [Reference measurements and controls](docs/BENCHMARK-REFERENCE.md)
+explain the target and its current execution costs.
+
 Run the standalone [reconstruction probe](scripts/ad-reconstruction-probe.swift)
 with `scripts/run-linux.sh swift scripts/ad-reconstruction-probe.swift`, or
 `swift scripts/ad-reconstruction-probe.swift` on macOS. It checks small concrete
@@ -17,19 +23,26 @@ Check portable Markdown links and diagrams with
 `python3 scripts/check-research-docs.py`. This checks local targets, including
 heading anchors, and rejects links to excluded evidence or outside the repository.
 
-## Development tooling
+## Development setup
 
-The package is a manifest-only scaffold with no buildable library or test targets
-yet. Build/test entry points are provided for implementation work; the standalone
-research probe and documentation/preflight checks can run now.
+See [development instructions](docs/DEVELOPMENT.md) for the audited dependency,
+Linux/native commands and tool prerequisites. The runner mounts a local Gangline
+checkout read-only in the Noble container; `GANGLINE_PATH` overrides the default
+sibling location. Multiarray is not required for this first rank-one milestone.
 
-Preflight requires the SwiftFormat and SwiftLint versions pinned in
-`.swiftformat-version` and `.swiftlint-version`, plus Bash, Git and ripgrep.
-The Linux runner uses native Swift on Linux or Podman with Swift 6.3.3 Noble
-on macOS.
+```sh
+scripts/build-linux.sh
+scripts/test-linux.sh
+```
 
-`Package.swift` resolves local Gangline and Multiarray dependencies through
-`GANGLINE_PATH` and `MULTIARRAY_PATH`, with sibling-path defaults. Package builds
-need those checkouts visible in the execution environment. The macOS container
-runner currently mounts only this repository, so its default mount does not
-provide the sibling dependencies. The standalone probe does not require them.
+Run the reference and optional Swift AD comparisons with:
+
+```sh
+scripts/benchmark-upstream-reference.sh --swift-ad
+scripts/test-swift-ad-controls.sh
+```
+
+The optional controls need the pinned local `swift-differentiation` checkout;
+see [reference instructions](docs/BENCHMARK-REFERENCE.md).
+The [worked split](docs/SHARED-PRODUCER-SPLIT.md) explains the target mathematics;
+[repository architecture](docs/ARCHITECTURE.md) explains the current layout.
