@@ -102,6 +102,17 @@ Stored upstream Pull closures do not expose their original Swift syntax. A sourc
 frontend or compiler integration must capture structure before that boundary;
 an executable symbolic declaration must construct it explicitly.
 
+## Explicit endpoints and mutation across drains
+
+The [network capture discussion and probe](NETWORK-CAPTURE.md) distinguish
+combinator structure from storage identity and logical value versions. A sink
+can expose its destination without allocating it. The completed bounded probe
+captures ordered reads/writes over caller-owned buffers, rejects unsupported
+within-drain overlap and emits independently compiled Gangline code. This is
+evidence for separating capture from numerical execution, not a selected Swift
+frontend or an automatic differentiation implementation. Existing closure-only
+endpoints cannot retrospectively reveal the required dependencies.
+
 ## Local derivative providers and later growth
 
 Begin with elementary scalar and array rules. Keep local derivative provision
