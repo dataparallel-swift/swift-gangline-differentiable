@@ -1,0 +1,4 @@
+// A generator function cannot be supplied where an element map is required.
+func invalid(_ source: ReadSource) {
+    _ = source.map(IndexFunction.iota)
+}

@@ -146,3 +146,11 @@ aliases. Overlapping source/destination regions are rejected even when a more
 precise analysis could permit safe pointwise updates. Bounds and effect contracts
 for arbitrary user closures remain outside the probe. Even when scalar arithmetic
 is opaque, captures that read other arrays must become explicit dependencies.
+
+## Follow-up: Swift declarations
+
+The [Swift frontend spike](SWIFT-FRONTEND-SPIKE.md) replaces the Python fixture
+with compiled Swift declarations and compares two capture representations plus
+result-builder syntax. It reuses this experiment's Python validation and emission
+engine. The follow-up records named scalar calls and expression identities, and
+checks the important distinction between shared expressions and versioned values.

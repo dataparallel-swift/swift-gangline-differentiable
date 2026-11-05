@@ -113,6 +113,18 @@ evidence for separating capture from numerical execution, not a selected Swift
 frontend or an automatic differentiation implementation. Existing closure-only
 endpoints cannot retrospectively reveal the required dependencies.
 
+## Swift frontend experiment
+
+The [Swift frontend spike](SWIFT-FRONTEND-SPIKE.md) compiles ordinary Swift
+structural declarations using retained generic nodes or symbolic handles. A result
+builder supplies an optional statement spelling. All three produce equivalent
+networks and independently compiled Gangline programs with named scalar functions.
+Python still performs validation/versioning and emission; no Swift source parser
+or AD transformation is implemented. The comparison provisionally favours symbolic
+handles for the first whole-network engine slice, while leaving public syntax open.
+Expression sharing must be resolved against read versions before treating uses as
+one immutable value; sharing an expression does not snapshot its mutable inputs.
+
 ## Local derivative providers and later growth
 
 Begin with elementary scalar and array rules. Keep local derivative provision
