@@ -207,3 +207,10 @@ and numerical code is emitted separately. Generic structs remain viable if
 compile-time operation capabilities or a reusable multi-interpretation frontend
 justify their extra machinery. Both passed the same bounded checks; there is no
 performance evidence selecting one over the other.
+
+## Follow-up: ordinary package builds
+
+The [build-plugin experiment](BUILD-PLUGIN-SPIKE.md) implements the symbolic route
+as a provisional `GanglineDifferentiation` module and moves capture, validation
+and emission into a Swift host tool invoked by SwiftPM. This removes Python from
+the integrated build path and tests dependency invalidation and failure handling.
