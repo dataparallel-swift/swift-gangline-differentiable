@@ -180,3 +180,8 @@ lifetime, and sequential accumulation is not an atomic endpoint.
 The evidence supports proceeding with the shared-producer AD transformation
 through this staging boundary. It does not require further frontend expansion
 before deriving the first forward/residual/reverse program.
+
+The later [source compatibility experiment](API-COMPATIBILITY-SPIKE.md) tests the
+user-requested import-compatible combinator body and function-macro route. It
+supersedes this probe's named-descriptor spelling as the preferred frontend
+candidate, while retaining the host-generation/numerical-execution separation.

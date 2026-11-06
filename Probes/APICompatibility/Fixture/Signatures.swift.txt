@@ -1,0 +1,18 @@
+import Gangline
+import GanglineSequential
+
+enum Problem: Error { case invalid }
+
+// Compile-only checks: rank changes, typed throws and generic element changes.
+func signatureChecks(_ input: UnsafeBufferPointer<Double>, _ output: UnsafeMutableBufferPointer<Double>) throws(Problem) {
+    let source = Pull<1, Problem, Double>(shape: Shape<1>([4]), from: input)
+    let mapped: Pull<1, Problem, Int> = source.map { (value: Double) throws(Problem) -> Int in
+        if value < 0 { throw .invalid }
+        return Int(value)
+    }
+    let grid = gather(mapped, shape: Shape<2>([2, 2])) { (i: Index<2>) throws(Problem) -> Index<1> in [i[0] * 2 + i[1]] }
+    let sink = Push<1, Problem, Double>(shape: Shape<1>([4]), into: output)
+        .contramap { (value: Int) throws(Problem) -> Double in Double(value) }
+    try scatter(into: sink, shape: Shape<2>([2, 2])) { (i: Index<2>) throws(Problem) -> Index<1>? in [i[0] * 2 + i[1]] }
+        .drain(from: grid, using: .sequential())
+}

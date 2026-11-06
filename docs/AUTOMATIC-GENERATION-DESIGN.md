@@ -125,6 +125,21 @@ handles for the first whole-network engine slice, while leaving public syntax op
 Expression sharing must be resolved against read versions before treating uses as
 one immutable value; sharing an expression does not snapshot its mutable inputs.
 
+## Source compatibility checkpoint (2026-11-06)
+
+The [compatibility spike](API-COMPATIBILITY-SPIKE.md) accepts an unchanged bounded
+kernel body under either `import Gangline` or `import GanglineDifferentiation`.
+A function-level `@Reify` macro supplies scalar syntax while keeping ordinary
+map/contramap/gather/scatter spelling. Source preprocessing produces identical
+numerical code but, in the tested build arrangement, needs explicit preparation
+before host-tool compilation. Macro expansion works inside the host dependency
+build and is the provisional preferred route.
+
+Captured scalar and routing parameters remain runtime arguments in emitted Swift;
+no closure symbol lookup or handwritten function wrapper is needed for this
+fixture. A tested default-argument macro does not receive the sibling closure.
+Neither syntax capture nor a closure identifier supplies a scalar derivative rule.
+
 ## Local derivative providers and later growth
 
 Begin with elementary scalar and array rules. Keep local derivative provision

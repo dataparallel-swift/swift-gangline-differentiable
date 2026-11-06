@@ -1,0 +1,22 @@
+import GanglineDifferentiation
+import GanglineSequential
+import ScalarSupport
+
+@Reify
+public func kernel(_ input: UnsafeBufferPointer<Double>,
+                   _ scratch: UnsafeMutableBufferPointer<Double>,
+                   _ output: UnsafeMutableBufferPointer<Double>,
+                   scale: Double, route: [Int]) {
+    let shape = Shape<1>([4])
+    let source = Pull(shape: shape, from: input)
+    let shared = source.map(twice).map { $0 * scale }
+    let sink = Push<1, Never, Double>(shape: shape, into: scratch)
+    sink.drain(from: shared, using: .sequential())
+    let reread = Pull(shape: shape, from: UnsafeBufferPointer(scratch))
+    let routed = gather(reread, shape: shape) { i in [route[i[0]]] }
+    let outputSink = Push<1, Never, Double>(shape: shape, into: output)
+    outputSink.contramap { (value: Int) in Double(value) + 0.25 }
+        .drain(from: routed.map { Int($0) }, using: .sequential())
+    scatter(into: sink, shape: shape) { i in [3 - i[0]] }
+        .drain(from: shared.map { $0 + 1 }, using: .sequential())
+}
