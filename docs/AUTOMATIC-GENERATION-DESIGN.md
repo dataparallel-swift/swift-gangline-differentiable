@@ -140,6 +140,27 @@ no closure symbol lookup or handwritten function wrapper is needed for this
 fixture. A tested default-argument macro does not receive the sibling closure.
 Neither syntax capture nor a closure identifier supplies a scalar derivative rule.
 
+The intended evolution is a differentiation-request annotation, for example
+`@GanglineDifferentiable(..., wrt: ...)`, backed by capture and transformation in
+the build-plugin pipeline. `@Reify` is experimental machinery, not a required
+second annotation in that proposed API. The spelling, forward/reverse selection,
+active-parameter syntax and generated entry-point names remain undecided. Capture
+at build time must preserve numerical runtime arguments rather than specialize
+silently to the host capture invocation's values or shapes.
+
+## Required initial fixtures
+
+Keep at least these two complementary fixtures as the implementation grows:
+
+| Fixture | What it establishes | Existing reference |
+| --- | --- | --- |
+| [Shared nonlinear producer](SHARED-PRODUCER-SPLIT.md) | Materialization, shared value identity, reductions, gather/scatter-add, scalar capture contributions and explicit residuals | Executable ordinary Swift primal and handwritten forward/reverse, correctness controls and benchmarks |
+| [Write thrice](WRITE-THRICE-FIXTURE.md) | Successive writes to one allocation, overwrite versus accumulation, repeated destinations and execution-time read versions | Executable upstream Swift integer/floating-point primals, handwritten split and independent correctness controls |
+
+The integer write-thrice original is a capture/effect test. Its floating-point
+companion tests differentiation through the same mutation pattern. These do not
+require arbitrary Swift bodies, a general alias solver or a whole-DAG optimizer.
+
 ## Local derivative providers and later growth
 
 Begin with elementary scalar and array rules. Keep local derivative provision
