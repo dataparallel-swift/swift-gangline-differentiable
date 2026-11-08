@@ -4,18 +4,6 @@
 
 All executable research lives under `Benchmarks/`:
 
-| Path | Purpose |
-| --- | --- |
-| `Reference/GanglineProgram.swift` | Complete ordinary upstream Gangline primal, explicit residuals and seeded reverse using tree reductions |
-| `Reference/ChunkedProgram.swift` | Same sample using 16-chunk reductions and smaller scratch |
-| `Reference/SwiftTreeControl.swift`, `SwiftChunkControl.swift` | Explicit Swift loops matching each algorithm's grouping and accumulation order |
-| `SharedNonlinear/main.swift` | Full primal, augmented-forward, reverse and combined-call timing driver |
-| `SwiftADControls/Programs.swift` | Optional compiler-loop and library-assisted Swift AD comparisons |
-| `SwiftAD/main.swift` | Timing driver for those optional controls |
-| `ReductionProbe/main.swift` | Isolated tree/chunk, stored-producer, hybrid and loop comparisons |
-| `SpecializationProbe/main.swift` | Array/buffer and visible/opaque producer ablations |
-| `Support/Measurement.swift` | Temporary local timing/JSON/allocator-marker support |
-
 The reference is a target for future emitted code, not a public package API.
 Its source imports only Foundation and upstream Gangline products. The
 [worked split](SHARED-PRODUCER-SPLIT.md) owns the equations, sharing, residuals

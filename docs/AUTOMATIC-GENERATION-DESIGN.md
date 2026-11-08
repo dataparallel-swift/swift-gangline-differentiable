@@ -2,8 +2,9 @@
 
 **Audience:** Contributors choosing and implementing the differentiation pipeline.
 **Status:** Working proposal, recorded October 30, 2026, against the validated
-benchmark reference. Automatic generation is not implemented. This is a
-starting point for investigation, not a frozen architecture or public API.
+benchmark reference, with the decisions of November 7 below. Automatic generation
+is not implemented. This is a starting point for investigation, not a frozen
+architecture or public API.
 
 ## Starting point and intended boundary
 
@@ -41,19 +42,43 @@ Generation must not recreate a runtime interpreter as its numerical execution pa
 
 ### Establish the transformation engine
 
-Start with a small internal symbolic declaration for the same shared-producer
-example. Represent input identities, elementary scalar expressions, map, gather
-and reduction explicitly. Represent `sin(p*x)` and squaring through elementary
-operations rather than introducing another specialized scaled-sine operation.
+First write the shared-producer and write-thrice fixture sources in the intended
+combinator spelling. Use these to define the smallest structured IR that captures
+and regenerates both primals through the bounded frontend. Represent input
+identities, symbolic extents, elementary scalar expressions, map, gather,
+reduction and endpoint effects explicitly. Represent `sin(p*x)` and squaring
+through elementary operations rather than a specialized scaled-sine operation.
 
-From that declaration, derive the primal, augmented forward, residual schema and
-seeded reverse. Neither the declaration nor the generator should contain the
-sample's complete handwritten reverse equations. Reusable elementary and array
-rules are expected; matching a known program to a canned reverse template would
-not meet this objective.
+Next derive the shared-producer augmented forward, residual schema and seeded
+reverse. Neither the declaration nor the generator should contain the sample's
+complete handwritten reverse equations. Reusable elementary and array rules are
+expected; matching a known program to a canned reverse template would not meet
+this objective. A small internal declaration can support engine tests, but does
+not replace the user-facing capture route.
 
-The initial internal declaration is a fixture for developing the engine. It does
-not settle the public syntax or by itself complete the frontend requirement.
+### Relation to Fast CHAD and source syntax
+
+Use Fast CHAD's Idealised Accelerate grammar and explicit split transformation
+as the starting correspondence for the functional core; the
+[thesis lessons](AD-THESIS-LESSONS.md) own the source references and limitations.
+Document adopted constructs and restrictions alongside additions for mutable
+storage identities, versions and endpoint effects. Named gathers already exercise
+indexed cotangent accumulation without arbitrary raw Pull/Push closures.
+
+The function macro already receives SwiftSyntax for the marked declaration.
+Lower supported syntax to structured expressions and bindings rather than
+making closure source strings authoritative. Retain text and locations for
+source diagnostics. SwiftSyntax is not a resolved, typed compiler AST: supported
+names, captures and derivative providers still need explicit contracts and
+validation. The macro can emit graph-building declarations for a compiled host
+generator; the build plugin runs it and emits concrete numerical Swift. Direct
+syntax lowering remains an option where executing a host declaration would hide
+runtime control or extents.
+
+The first observable implementation slice is an annotated write-thrice example
+whose structured capture appears during `swift build`. Printing a graph is not
+primal generation or automatic differentiation; the fixture completion gates
+remain unchanged.
 
 ### Derive sharing, residuals and accumulation
 
@@ -78,6 +103,11 @@ report demonstrates why an opaque stored Pull boundary can retain per-element
 dispatch even when allocator counts are zero. The current reference's inline
 hints are evidence for this requirement, not a promise that a particular hint
 will guarantee fusion on every compiler.
+
+Fused element bodies with explicitly typed bindings are one lowering option;
+combinator chains remain another. Preserve sharing, materialization and effects,
+and compare the first generated result with the validated reference before
+adopting a general emission policy.
 
 Reduction algorithm and floating-point grouping are explicit lowering policy.
 The tree and chunked references have matching controls for their respective
@@ -173,5 +203,16 @@ Residual pruning, save/recompute policy, workspace reuse, larger-scale fusion an
 scheduling can grow incrementally. Higher derivatives, parallel reverse and GPU
 execution require their own contracts and evidence. The first milestone does not
 depend on private companion sources or a complete optimizer.
+
+## Storage and reverse interface boundaries
+
+Safe `inout` array borrowing helps establish ownership boundaries, but does not
+prove arbitrary endpoint mappings disjoint. Storage identity, snapshot versus
+current-contents reads and physical overlap remain explicit analysis inputs.
+Distinct SIMD lane indices can still rewrite the same physical element.
+
+## Questions to resolve through the first slice
+
+Each question now has an owning task, named at its end.
 
 ## First proposed checkpoint

@@ -1,9 +1,5 @@
 # Repository architecture
 
-This repository currently contains research documentation, handwritten numerical
-references and benchmark probes. There is no automatic differentiation library,
-code generator or public API yet; no `Sources/` directory is needed.
-
 ## Executable research
 
 `Benchmarks/Reference` contains ordinary upstream Gangline programs and matched

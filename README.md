@@ -21,8 +21,8 @@ and independent correctness controls. Both examples are targets for automatic
 transformation, not automatically differentiated programs yet.
 
 The [automatic-generation working design](docs/AUTOMATIC-GENERATION-DESIGN.md)
-records the proposed next phase, alternatives and open questions before they
-become concrete implementation tasks.
+records the generation design, the decisions of November 7 and the questions
+still open.
 
 Run the standalone [reconstruction probe](scripts/ad-reconstruction-probe.swift)
 with `scripts/run-linux.sh swift scripts/ad-reconstruction-probe.swift`, or
