@@ -1,0 +1,6 @@
+// expected-error: has no member 'swift'
+import GanglineIR
+
+func fixture(_ pull: PullExpression, _ push: PushExpression, _ code: SwiftFragment, _ execution: Execution) {
+    _ = PullExpression.swift(code)
+}

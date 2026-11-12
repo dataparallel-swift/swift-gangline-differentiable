@@ -1,0 +1,6 @@
+// expected-error: cannot convert value of type
+import GanglineIR
+
+func fixture(_ pull: PullExpression) {
+    _ = Statement.conditional(condition: pull, then: .sequence([]), else: .sequence([]))
+}

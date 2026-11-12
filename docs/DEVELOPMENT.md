@@ -38,6 +38,24 @@ Record the native compiler version; native success does not replace Linux checks
 SwiftFormat/SwiftLint versions must match their repository pin files. Preflight
 also needs Bash, Git and ripgrep. There is no DocC build while no public API exists.
 
+## Core IR
+
+`swift build` compiles the core library and numerical references. It does not run
+a reification tool or print a network. The [core note](CORE-IR.md) owns the grammar
+and inspection API. Run `scripts/test-linux.sh --filter GanglineIRTests` for the
+core tests or `scripts/test-linux.sh` for the full authoritative suite.
+
+Run `scripts/check-ir-grammar.sh` for compiler acceptance/rejection checks. It
+builds the GanglineIR target, then type-checks one valid fixture and the negative
+fixtures under Tests/GanglineIRTypecheckFixtures. Each invalid fixture must fail
+with its expected diagnostic, so an import/toolchain failure cannot silently
+count as successful grammar rejection. These checks run separately from the
+runtime test suite.
+
+The manifest uses public SwiftSyntax with a 602.x compatibility range;
+Package.resolved records the tested version. SwiftParser is needed by tests.
+The root has no macro/SPI linkage or dependency on the current source frontend.
+
 ## Benchmark and optional control commands
 
 The [benchmark guide](BENCHMARK-REFERENCE.md) owns reproduction commands,

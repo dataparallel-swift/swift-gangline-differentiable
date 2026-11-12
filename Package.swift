@@ -30,9 +30,17 @@ let package = Package(
         .executable(name: "UpstreamSplitBenchmark", targets: ["UpstreamSplitBenchmark"]),
     ] + swiftADProducts,
     dependencies: [
+        .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "602.0.0"),
         .package(name: "swift-gangline", path: environment["GANGLINE_PATH"] ?? "../swift-gangline"),
     ] + swiftADDependencies,
     targets: [
+        .target(name: "GanglineIR", dependencies: [
+            .product(name: "SwiftSyntax", package: "swift-syntax"),
+        ]),
+        .testTarget(name: "GanglineIRTests", dependencies: [
+            "GanglineIR",
+            .product(name: "SwiftParser", package: "swift-syntax"),
+        ]),
         .executableTarget(name: "SpecializationProbe", dependencies: [
             .product(name: "Gangline", package: "swift-gangline"),
             .product(name: "GanglineSequential", package: "swift-gangline"),

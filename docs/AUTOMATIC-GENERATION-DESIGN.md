@@ -37,8 +37,16 @@ The intermediate representation belongs to generation. Emitted numerical code
 should have concrete dependencies, storage and accumulation, rather than execute
 by traversing that representation. This does not mandate one giant function:
 separate passes, residual records and concrete numerical regions remain useful.
-The [current repository](ARCHITECTURE.md) contains only reference/benchmark code.
+The [current repository](ARCHITECTURE.md) contains numerical references and the
+network core AST. It has no current source reifier or numerical emitter.
 Generation must not recreate a runtime interpreter as its numerical execution path.
+
+The [core network AST](CORE-IR.md) now models Gangline directly: Pull/Push and
+combinator expressions, executing statements and backend arguments, storage
+contracts, and embedded Swift syntax. The uncommitted functional-array AST and
+macro demo were retired on November 9. Core analysis takes priority over frontend
+work. Swift owns scalar types and differentiation can use a separate local
+provider; CHAD supplies transformation ideas rather than our source grammar.
 
 ### Establish the transformation engine
 
@@ -58,27 +66,18 @@ not replace the user-facing capture route.
 
 ### Relation to Fast CHAD and source syntax
 
-Use Fast CHAD's Idealised Accelerate grammar and explicit split transformation
-as the starting correspondence for the functional core; the
-[thesis lessons](AD-THESIS-LESSONS.md) own the source references and limitations.
-Document adopted constructs and restrictions alongside additions for mutable
-storage identities, versions and endpoint effects. Named gathers already exercise
-indexed cotangent accumulation without arbitrary raw Pull/Push closures.
+Use the [thesis lessons](AD-THESIS-LESSONS.md) for split transformation, sharing,
+selective accumulation and residual-demand mechanisms. The input language stays
+Gangline-shaped. Preserve SwiftSyntax for scalar functions, routing and type
+annotations; bind their captures explicitly rather than implementing a scalar
+language or assuming source strings describe all dataflow. A local derivative
+provider owns scalar AD and its supported contracts.
 
-The function macro already receives SwiftSyntax for the marked declaration.
-Lower supported syntax to structured expressions and bindings rather than
-making closure source strings authoritative. Retain text and locations for
-source diagnostics. SwiftSyntax is not a resolved, typed compiler AST: supported
-names, captures and derivative providers still need explicit contracts and
-validation. The macro can emit graph-building declarations for a compiled host
-generator; the build plugin runs it and emits concrete numerical Swift. Direct
-syntax lowering remains an option where executing a host declaration would hide
-runtime control or extents.
-
-The first observable implementation slice is an annotated write-thrice example
-whose structured capture appears during `swift build`. Printing a graph is not
-primal generation or automatic differentiation; the fixture completion gates
-remain unchanged.
+The core-to-analysis boundary is now network AST to binding SSA and versioned
+storage dataflow, followed by AD/residual and execution planning. This is an
+intended pipeline, not an existing SSA or AD implementation. The committed macro
+and plugin probes retain build-staging evidence; reconnect them only after the
+core boundary is stable.
 
 ### Derive sharing, residuals and accumulation
 
@@ -210,9 +209,5 @@ Safe `inout` array borrowing helps establish ownership boundaries, but does not
 prove arbitrary endpoint mappings disjoint. Storage identity, snapshot versus
 current-contents reads and physical overlap remain explicit analysis inputs.
 Distinct SIMD lane indices can still rewrite the same physical element.
-
-## Questions to resolve through the first slice
-
-Each question now has an owning task, named at its end.
 
 ## First proposed checkpoint

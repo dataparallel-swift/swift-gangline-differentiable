@@ -1,5 +1,33 @@
 # Repository architecture
 
+## Core IR
+
+`Sources/GanglineIR` owns the [network AST](CORE-IR.md), SwiftSyntax wrappers,
+structural validator and inspection printer. Lazy endpoint/combinator expressions
+are separate from executing statements. Pull, Push and value expressions have
+separate types, with generic typed bindings/references and shared let/var
+initializers; polarity is enforced when constructing the AST. Structured
+conditionals retain both statement regions; their source scopes are validated,
+while SSA joins and both-branch capture/emission remain later work. Lazy segmented
+reduction is an explicit Pull node; ordered read-only checks retain validation
+inside conditional regions. Storage contracts describe logical resources and views
+without choosing physical containers or allocation layout.
+
+The earlier uncommitted macro, host generator, build plugin, full AST fixtures
+and effect graph were removed during core redesign. There is no current
+`Examples/` or root plugin target. The committed isolated probes remain staging
+evidence; a source frontend and SSA pass will be built against this core later.
+`Tests/GanglineIRTests` constructs small networks and handwritten milestone/
+production-shaped programs. The [storage note](STORAGE-CONTRACTS.md) owns the
+borrowed-kernel boundary and accepted invariant set. Core metadata records these
+contracts; runtime establishment and SSA/AD interpretation remain later work. Tests establish structure,
+not a proof of those runtime contracts.
+
+The core uses public SwiftSyntax through a thin wrapper; SwiftParser is a test
+dependency. The manifest allows compatible 602.x versions and Package.resolved
+records the tested version. A range does not guarantee availability of matching
+prebuilt binaries for a particular compiler/platform.
+
 ## Executable research
 
 `Benchmarks/Reference` contains ordinary upstream Gangline programs and matched

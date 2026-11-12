@@ -1,0 +1,16 @@
+import GanglineIR
+
+func fixture(_ pull: PullExpression, _ push: PushExpression, _ code: SwiftFragment, _ execution: Execution) {
+    _ = PullExpression.map(source: .segmentedReduce(source: pull, offsets: code, initial: code, combining: code), transform: code)
+    _ = Statement.check(code, reads: [])
+    let p = PullBinding(SymbolID(0), "p")
+    let q = PushBinding(SymbolID(1), "q")
+    let v = ValueBinding(SymbolID(2), "v")
+    _ = Program(name: "valid", parameters: [.pull(p), .push(q), .value(v)], body:
+        .letBinding(.pull(PullBinding(SymbolID(3), "local"), pull), body:
+            .varBinding(.push(PushBinding(SymbolID(4), "sink"), push), body: .sequence([
+                .assign(.push(PushID(4), push)),
+                .conditional(condition: .reference(v.id), then: .sequence([]), else: .sequence([])),
+                .drain(source: .reference(p.id), destination: .reference(q.id), execution: execution),
+            ]))))
+}

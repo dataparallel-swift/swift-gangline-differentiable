@@ -1,0 +1,6 @@
+// expected-error: cannot convert value of type
+import GanglineIR
+
+func fixture(_ pull: PullExpression, _ push: PushExpression, _ code: SwiftFragment, _ execution: Execution) {
+    _ = PushExpression.contramap(destination: push, auxiliary: [push], transform: code)
+}

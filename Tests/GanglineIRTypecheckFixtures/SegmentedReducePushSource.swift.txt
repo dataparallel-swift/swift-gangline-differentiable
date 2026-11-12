@@ -1,0 +1,6 @@
+// expected-error: cannot convert value of type
+import GanglineIR
+
+func fixture(_ push: PushExpression, _ code: SwiftFragment) {
+    _ = PullExpression.segmentedReduce(source: push, offsets: code, initial: code, combining: code)
+}

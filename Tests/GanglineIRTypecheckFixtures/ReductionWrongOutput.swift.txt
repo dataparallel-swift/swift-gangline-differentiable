@@ -1,0 +1,7 @@
+// expected-error: cannot convert value of type
+import GanglineIR
+
+func fixture(_ pull: PullExpression, _ push: PushExpression, _ code: SwiftFragment, _ execution: Execution) {
+    _ = Reduction(source: pull, initial: code, combining: code, output: pull,
+                  scratch: Workspace(code, regions: []), execution: execution)
+}
