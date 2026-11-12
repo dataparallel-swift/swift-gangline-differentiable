@@ -56,6 +56,10 @@ The manifest uses public SwiftSyntax with a 602.x compatibility range;
 Package.resolved records the tested version. SwiftParser is needed by tests.
 The root has no macro/SPI linkage or dependency on the current source frontend.
 
+For source-network diagrams, use `program.mermaidDiagram` or run
+`scripts/export-ir-diagrams.sh` to export the handwritten fixtures. The
+[diagram guide](IR-DIAGRAMS.md) owns rendering and Ghostty/Kitty display commands.
+
 ## Benchmark and optional control commands
 
 The [benchmark guide](BENCHMARK-REFERENCE.md) owns reproduction commands,

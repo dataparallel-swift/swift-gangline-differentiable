@@ -3,7 +3,10 @@
 ## Core IR
 
 `Sources/GanglineIR` owns the [network AST](CORE-IR.md), SwiftSyntax wrappers,
-structural validator and inspection printer. Lazy endpoint/combinator expressions
+structural validator and inspection printers. Pretty/Text.swift retains the text
+format; Pretty/Mermaid.swift projects the source network to a Mermaid flowchart.
+[Diagram instructions](IR-DIAGRAMS.md) own the fixture export/render workflow;
+renderers and terminal display stay outside the core. Lazy endpoint/combinator expressions
 are separate from executing statements. Pull, Push and value expressions have
 separate types, with generic typed bindings/references and shared let/var
 initializers; polarity is enforced when constructing the AST. Structured

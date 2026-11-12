@@ -228,11 +228,18 @@ hidden network composition must be lowered to network nodes instead. Value
 handles can still hide effects; complete capture/effect information is a
 frontend obligation.
 
-[PrettyPrint.swift](../Sources/GanglineIR/PrettyPrint.swift) prints constructor
+[Pretty/Text.swift](../Sources/GanglineIR/Pretty/Text.swift) prints constructor
 forms with `%id` bindings, `$id` resources, original Swift syntax and captured
 reference locations, including provenance, disjointness, view/routing facts,
 execution safety and reduction semantics. This is an inspection format, not
 emitted numerical code, a trace or an SSA representation.
+
+[Pretty/Mermaid.swift](../Sources/GanglineIR/Pretty/Mermaid.swift) provides the
+source-network diagram projections. The default overview collapses immutable
+aliases and simple endpoints; the detailed view retains handle references,
+captures and declared storage access. Both group inline pipelines by terminal.
+[Diagram instructions](IR-DIAGRAMS.md) own export/render commands and the legend.
+This view has no SSA storage versions or inferred fusion decisions.
 
 The [tests](../Tests/GanglineIRTests/NetworkTests.swift) construct small networks
 covering both endpoint polarities, composition, routing, discard sinks, SoA
