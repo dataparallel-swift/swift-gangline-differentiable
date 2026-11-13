@@ -175,7 +175,7 @@ private final class Network {
 
     func whole(_ buffer: Buffer) -> StorageRegion {
         StorageRegion(buffer.resource.id, mapping: code("{ index in index }"),
-                      view: ViewContract(selection: .wholeElements, coverage: .full,
+                      view: ViewContract(key: "wholeElements", selection: .wholeElements, coverage: .full,
                                          physicalAccess: .disjointElements,
                                          retarget: code("WholeElementView.retargetCotangent")))
     }

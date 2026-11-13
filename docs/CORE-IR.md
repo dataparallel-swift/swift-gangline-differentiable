@@ -2,7 +2,8 @@
 
 **Audience:** Contributors implementing capture, network transformation and emission.
 **Status:** Hand-constructed AST, reference/contract validation and
-printing. No source frontend, SSA conversion, numerical emitter or AD yet.
+printing. A separate [SSA pass](SSA.md) now normalizes it; no source frontend,
+numerical emitter or AD yet.
 
 The grammar is defined in [Syntax.swift](../Sources/GanglineIR/Syntax.swift).
 It models Gangline's interfaces and operations, rather than a functional array
@@ -176,10 +177,12 @@ passes consume:
   do not allocate memory or establish parameter activity.
 - `DisjointStorage` relates two resources' accessible physical ranges. No entry
   means unknown. Read-only aliasing need not be excluded or merge AD input roots.
-- A region's `ViewContract` records logical selection (whole elements, component,
+- A region's `ViewContract` records an optional supplied view key and logical selection (whole elements, component,
   custom or unknown), coverage of the backing logical resource, physical access
   footprint and an optional cotangent-view retarget provider. Region mapping
-  syntax alone proves none of these properties.
+  syntax alone proves none of these properties. Matching non-nil keys assert
+  equivalent view indexing/domain within a resource; absent keys do not establish
+  identity, even for whole-element views.
 - Each gather/scatter carries a `RoutingContract`: optional explicit route key,
   bounds and injectivity evidence, and coverage of the immediate input/destination
   view. Equal keys assert the same mapping over the same domain within a program;
@@ -188,6 +191,9 @@ passes consume:
 - Execution carries unknown, serial or independent-access safety. This is a
   contract about the supplied backend and accesses; the core does not infer it
   from backend spelling or infer physical independence from logical uniqueness.
+  `Execution.overlapSafety` separately records supplied evidence of iteration-local
+  overlap or enclosing-element reads solely preserving untouched components;
+  it does not authorize concurrency. See [normalization](SSA.md) for consumption.
 
 `Evidence` is unknown or supplied with a description identifying the factory,
 caller obligation or entry check. Validation checks the references and shape of
@@ -268,7 +274,7 @@ AST; it must not disguise them as scalar Swift fragments.
 
 | Construct | Current boundary |
 | --- | --- |
-| Structured conditional statements | Represented and structurally validated; both-branch capture, runtime emission and SSA/AD handling remain later tasks |
+| Structured conditional statements | Represented, structurally validated and normalized with structured SSA results; both-branch capture, runtime emission and AD remain later tasks |
 | Loops over executing statements | Unsupported; time loops remain outside the first kernel |
 | Lazy segmented reduction | Explicit provisional Pull node with source, offsets, initial, combining and algebra; capture/lowering/AD remain later work |
 | Scan, segmented expansion and executing segmented collectives | Unsupported; require explicit cases when their APIs/contracts exist |
@@ -307,6 +313,7 @@ Var assignment versions handle values; executing statements version the storage
 contents accessed through those handles. The latter is a memory-SSA problem,
 with alias/view and partial-write obligations. A let-bound Pull can read different
 storage versions in different drains. SSA does not by itself prove within-drain
-safety or choose retained primal values, cotangent allocation or residuals. The earlier
-[network capture probe](NETWORK-CAPTURE.md) supplies versioning evidence; there is
-no SSA pass for this AST yet.
+safety or choose retained primal values, cotangent allocation or residuals.
+[The implemented normalization pass](SSA.md) validates supported access contracts
+and preserves order. The earlier [network capture probe](NETWORK-CAPTURE.md)
+retains staging evidence.

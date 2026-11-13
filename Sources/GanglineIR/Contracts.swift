@@ -68,6 +68,10 @@ public enum PhysicalAccess: String, Sendable {
 /// resource, not a byte-offset mapping. Unknown contracts prohibit optimistic
 /// transformation; no dual view is synthesized by this AST.
 public struct ViewContract: Sendable {
+    /// Program-scoped identity of this logical view mapping/domain, within a
+    /// resource. Equal keys assert equivalent indexing, not just equal Swift text.
+    /// Absence does not establish that two endpoints select the same element.
+    public let key: String?
     public let selection: ViewSelection
     /// Coverage of the backing logical resource by the view's entire domain,
     /// before gather/scatter restricts which indices a terminal visits.
@@ -76,11 +80,13 @@ public struct ViewContract: Sendable {
     public let retarget: SwiftFragment?
 
     public init(
+        key: String? = nil,
         selection: ViewSelection = .unknown,
         coverage: Coverage = .unknown,
         physicalAccess: PhysicalAccess = .unknown,
         retarget: SwiftFragment? = nil
     ) {
+        self.key = key
         self.selection = selection
         self.coverage = coverage
         self.physicalAccess = physicalAccess

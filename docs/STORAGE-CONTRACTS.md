@@ -3,8 +3,8 @@
 **Audience:** Contributors settling the core-to-SSA/AD boundary.
 **Status:** The borrowed-kernel boundary and view/disjointness policy below define the supported kernel boundary. The core represents their
 machine-readable contracts, validates typed references and encodes polarity in
-the grammar. Runtime checks,
-SSA interpretation and cotangent-view implementations remain later work.
+the grammar. [SSA normalization](SSA.md) now consumes these contracts. Runtime checks and
+cotangent-view implementations remain later work.
 
 The [core IR](CORE-IR.md) describes a kernel inside already-established borrowing
 scopes. Storage handles refer to stable backing storage until the kernel and all
@@ -109,7 +109,9 @@ The minimum useful view facts are: logical selection, whether the terminal cover
 the whole resource, bounds/injectivity of composed routing, and the physical
 access footprint needed for execution safety. These are separate facts. The
 core records these through ViewContract and RoutingContract alongside the opaque
-StorageRegion.mapping syntax. Equal mapping text is not a proof of any of them.
+StorageRegion.mapping syntax. A supplied ViewContract.key relates equivalent
+view mappings/domains within one resource; route identity alone does not relate
+two endpoint views. Equal mapping text is not a proof of any of them.
 A retarget fragment names a future view-provider operation; no cotangent-view
 implementation or code emission is provided by this slice.
 
@@ -137,13 +139,18 @@ unsafe pointers alone do not carry those proofs.
 For shared-resource access within one terminal, support the known safe cases:
 identical injective read/write routing for elementwise updates, serial colliding
 accumulation, and the current serial lane-assignment adapter. Arbitrary
-within-terminal loop-carried overlap is outside this initial subset.
+within-terminal loop-carried overlap is outside this initial subset. Normalization
+recognizes matching view/route identities, or consumes a supplied
+Execution.overlapSafety contract for iteration-local/component-preserving cases.
+A serial backend alone is insufficient evidence of that property.
 
 ## Handwritten IR inputs and limits
 
 [HandwrittenNetworkTests.swift](../Tests/GanglineIRTests/HandwrittenNetworkTests.swift)
-checks their structure and identity relationships. They do not execute these ASTs,
-prove routing facts, implement dual views or produce SSA. They now supply explicit
+checks their structure and identity relationships.
+[SSA tests](../Tests/GanglineIRTests/SSATests.swift) normalize the same inputs and
+check versions, structured results and conservative dependencies. Neither suite
+executes these ASTs, proves routing facts or implements dual views. They now supply explicit
 coverage/view-provider hooks, borrowed/workspace provenance, disjointness
 obligations, routing evidence and serial terminal safety. The named retarget
 providers are illustrative hooks, not existing runtime functions. Declared facts

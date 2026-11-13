@@ -19,7 +19,8 @@
 /// The caller keeps each storage resource alive and at a stable address until
 /// execution finishes. A producer that reads mutable storage observes its
 /// contents when a terminal runs, even if the producer was built earlier.
-/// Use validateStructure() to check declarations and references.
+/// See validateStructure() to check declarations and normalized() to inspect
+/// binding identities and storage versions.
 public struct Program: Sendable {
     public let name: String
     public let parameters: [Parameter]
@@ -287,19 +288,26 @@ public struct Execution: Sendable {
     public let awaits: Bool
     public let tryKind: TryKind
     public let accessSafety: AccessSafety
+    /// Supplied evidence that shared-resource reads/writes have no observable
+    /// loop-carried logical dependence: iteration-local updates or enclosing-
+    /// element reads solely preserving untouched components. This does not imply
+    /// concurrent safety; the backend's accessSafety contract still applies.
+    public let overlapSafety: Evidence
 
     public init(
         backend: SwiftFragment,
         context: SwiftFragment? = nil,
         awaits: Bool = false,
         tryKind: TryKind = .none,
-        accessSafety: AccessSafety = .unknown
+        accessSafety: AccessSafety = .unknown,
+        overlapSafety: Evidence = .unknown
     ) {
         self.backend = backend
         self.context = context
         self.awaits = awaits
         self.tryKind = tryKind
         self.accessSafety = accessSafety
+        self.overlapSafety = overlapSafety
     }
 }
 

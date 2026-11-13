@@ -72,6 +72,7 @@ private func regionText(_ region: StorageRegion) -> String {
     }
     return form("region $\(region.storage.rawValue)",
                 (region.mapping.map { [swiftText($0)] } ?? ["mapping: unknown"])
+                    + (region.view.key.map { ["view-key: " + $0] } ?? [])
                     + ["selection: " + selection, "coverage: " + region.view.coverage.rawValue,
                        "physical-access: " + region.view.physicalAccess.rawValue]
                     + (region.view.retarget.map { [form("retarget", [swiftText($0)])] } ?? ["retarget: unknown"]))
@@ -165,7 +166,8 @@ private func executionText(_ execution: Execution) -> String {
     case let .independent(evidence): "independent " + evidenceText(evidence)
     }
     return form("execution try=\(execution.tryKind.rawValue) await=\(execution.awaits)", ["access-safety: " + safety, swiftText(execution.backend)]
-        + (execution.context.map { [form("context", [swiftText($0)])] } ?? []))
+        + (execution.context.map { [form("context", [swiftText($0)])] } ?? [])
+        + overlapText(execution.overlapSafety))
 }
 
 private func reductionSemanticsText(_ semantics: ReductionSemantics) -> String {
@@ -209,4 +211,80 @@ private func statementText(_ statement: Statement) -> String {
             form("reduceChunks", reductionText(reduction) + [form("chunkCount", [swiftText(chunkCount)])])
         }
     }
+}
+
+private func overlapText(_ evidence: Evidence) -> [String] {
+    switch evidence {
+    case .unknown: []
+    case .supplied: ["overlap-safety: " + evidenceText(evidence)]
+    }
+}
+
+public extension NormalizedProgram {
+    /// Prints SSA bindings, structured results, storage versions and conservative
+    /// dependencies. Source syntax retains original names; capture IDs are authoritative.
+    var prettyPrinted: String {
+        form("normalized-program \(name)", [
+            form("parameters", parameters.map(parameterText)),
+            form("storage", storage.map(storageText)),
+            normalizedText(body),
+            form("final-storage", finalStorage.map(versionText)),
+        ])
+    }
+}
+
+private func versionText(_ version: StorageVersion) -> String {
+    "$\(version.storage.rawValue).v\(version.generation)"
+}
+
+private func normalizedText(_ region: NormalizedRegion) -> String {
+    form("region", region.operations.map { operation in
+        let contents: [String]
+        switch operation.kind {
+        case let .binding(b):
+            let text = initializerText(b)
+            contents = [form("define " + text.binding, [text.value])]
+        case let .check(code, reads):
+            contents = [form("check", [swiftText(code)] + reads.map(readText))]
+        case let .drain(source, destination, execution, effects):
+            contents = [form("drain", [
+                expressionText(source),
+                expressionText(destination),
+                executionText(execution),
+                effectsText(effects),
+            ])]
+        case let .collective(c, effects):
+            contents = [statementText(.collective(c)), effectsText(effects)]
+        case let .conditional(condition, yes, no, bindings, storage):
+            contents = [form("conditional", [
+                form("condition", [expressionText(condition)]),
+                form("then", [normalizedText(yes)]),
+                form("else", [normalizedText(no)]),
+                form("binding-results", bindings.map {
+                    parameterText($0.result) + " <- then %\($0.thenValue.rawValue), else %\($0.elseValue.rawValue)"
+                }),
+                form("storage-results", storage.map {
+                    versionText($0.result) + " <- then " + versionText($0.thenValue) + ", else " + versionText($0.elseValue)
+                }),
+            ])]
+        }
+        return form("op \(operation.id.rawValue)", [
+            "depends: " + operation.dependencies.map { "\($0.kind.rawValue) @\($0.operation.rawValue)" }.joined(separator: ", "),
+        ] + contents)
+    })
+}
+
+private func readText(_ read: VersionedRead) -> String {
+    form("read " + versionText(read.version) + " " + read.reason.rawValue,
+         [regionText(read.region)] + read.routing.map(routingText))
+}
+
+private func effectsText(_ effects: TerminalEffects) -> String {
+    form("effects", effects.reads.map(readText) + effects.writes.map {
+        form("write " + versionText($0.result), [
+            "previous: " + versionText($0.previous),
+            "kill: \($0.killsPrevious) conditional: \($0.conditional)",
+            writeText(StorageWrite($0.region, $0.behavior)),
+        ] + $0.routing.map(routingText))
+    })
 }
