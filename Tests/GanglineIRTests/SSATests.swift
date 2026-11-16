@@ -12,9 +12,31 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import Foundation
 import GanglineIR
 import SwiftSyntax
 import Testing
+
+/// Optional normalized fixture export for inspecting storage versions and dependencies.
+@Test func SSAInspectionFixtures() throws {
+    let programs: [(String, Program)] = [
+        ("shared-producer", HandwrittenNetworks.sharedProducer()),
+        ("write-thrice", HandwrittenNetworks.writeThrice()),
+        ("conditional-overwrite", HandwrittenNetworks.conditionalOverwrite()),
+    ]
+    let directory = ProcessInfo.processInfo.environment["GANGLINE_IR_DIAGRAM_DIRECTORY"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+    if let directory {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    }
+    for (name, program) in programs {
+        let normalized = try program.normalized()
+        if let directory {
+            try normalized.prettyPrinted.write(to: directory.appendingPathComponent(name + "-ssa.txt"), atomically: true, encoding: .utf8)
+            try normalized.mermaidDiagram.write(to: directory.appendingPathComponent(name + "-ssa.mmd"), atomically: true, encoding: .utf8)
+            try normalized.mermaidDetailedDiagram.write(to: directory.appendingPathComponent(name + "-ssa-detailed.mmd"), atomically: true, encoding: .utf8)
+        }
+    }
+}
 
 private func terminals(_ region: NormalizedRegion) -> [TerminalEffects] {
     region.operations.compactMap {

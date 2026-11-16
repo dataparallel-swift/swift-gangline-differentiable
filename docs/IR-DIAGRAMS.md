@@ -1,7 +1,7 @@
-# Inspect the source IR as a diagram
+# Inspect the IR as a diagram
 
 **Audience:** Contributors inspecting capture and transformation inputs.
-**Purpose:** Export a source-network view and render it in a browser, report or
+**Purpose:** Export source and normalized network views and render them in a browser, report or
 Ghostty/Kitty terminal.
 
 ## Export
@@ -12,6 +12,11 @@ The core provides text and two diagram views:
 print(program.prettyPrinted)    // Complete constructor-style text
 print(program.mermaidDiagram)   // Compact network overview
 print(program.mermaidDetailedDiagram) // Captures, handles and access contracts
+
+let ssa = try program.normalized()
+print(ssa.prettyPrinted)
+print(ssa.mermaidDiagram)        // Versioned storage, bindings and joins
+print(ssa.mermaidDetailedDiagram) // Also captures and recorded dependencies
 ```
 
 The text printer lives in Sources/GanglineIR/Pretty/Text.swift; the diagram
@@ -77,6 +82,45 @@ by a later read can form a visual cycle through that resource; this is not an
 inferred loop. Likewise, mutable-handle definitions and assignments remain visible
 without resolving which version reaches a use. The diagram does not discover
 hidden effects, infer alias relationships or manufacture SSA dependencies.
+
+## Read the SSA diagram
+
+The normalized view retains immutable binding definitions and inline combinator
+syntax. Storage edges come exclusively from normalized terminal/check effects;
+there are no unversioned storage-access edges attached to handle construction.
+This keeps a preconstructed Pull distinct from the storage contents it reads at
+each later terminal. Versioned effect edges attach to the executing terminal,
+not to individual combinators inside its expression tree.
+
+Solid arrows show expression values and joins, and versioned
+reads/writes. Read labels distinguish endpoint reads, accumulation, preservation,
+workspace and checks. Write labels identify initialization, overwrite or
+accumulation, full kills and possible writes. Partial-write preservation denotes
+surviving contents, not an extra physical read or copy. Final storage versions
+are marked `final`; versions are logical contents of the same physical resources.
+Workspace versions remain visible in both views.
+
+Thick arrows select a conditional arm and rejoin control at its completion.
+Binding and storage joins label their `then` and `else` inputs, including an
+unchanged entry value on an arm that performs no write. Only the selected arm
+executes; the drawing is not an eager evaluation of both inputs. Nested branches
+retain nested regions.
+
+The detailed view adds dotted, labelled recorded dependencies: `entry`, `order`,
+`value`, `read`, `write` and `anti`. An `entry` dependency starts at the enclosing
+conditional's entry; other dependencies start at the referenced operation's
+completion. Captures and handle references are also dotted with their own labels.
+Compact diagrams omit those dependencies and captures; this does not assert
+that otherwise disconnected operations may execute concurrently. Terminal
+numbering follows traversal of both arms, not a runtime execution trace.
+
+For writeThrice the storage path is `x.v0 → T1 → output.v1`, then
+`output.v1 → T2 → output.v2`, then `output.v2 → T3 → output.v3`.
+The second and third terminals also read their respective contribution sources;
+the first terminal does not read the overwritten output contents. As with source
+diagrams, terminal boxes do not prove fusion, parallel safety or launch count.
+Use the [SSA design](SSA.md) for normalization semantics and the text dump for
+full view, routing and execution contracts.
 
 ## Render and display
 
