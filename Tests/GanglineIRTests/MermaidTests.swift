@@ -85,7 +85,7 @@ private func terminalRegion(in diagram: String, number: Int) throws -> String {
     let program = Program(name: "assignment", parameters: [], body:
         .varBinding(.pull(handle, initial), body: .sequence([
             .assign(.pull(handle.id, replacement)),
-            .drain(source: .reference(handle.id), destination: .endpoint(PushEndpoint(code("discard"), writes: [])), execution: Execution(backend: code("backend"))),
+            .terminal(.drain(source: .reference(handle.id), destination: .endpoint(PushEndpoint(code("discard"), writes: [])), execution: Execution(backend: code("backend")))),
         ])))
     try program.validateStructure()
     let diagram = program.mermaidDetailedDiagram
@@ -140,7 +140,7 @@ private func consumerProgram() -> Program {
                               scratch: Workspace(code("scratch"), regions: [StorageRegion(StorageID(0))]),
                               execution: Execution(backend: code("backend"), context: code("context"), awaits: true, tryKind: .propagate))
     return Program(name: "consumerComposition", parameters: [], storage: [StorageResource(StorageID(0), "workspace")], body:
-        .collective(.reduceChunks(reduction, chunkCount: code("chunks"))))
+        .terminal(.reduceChunks(reduction, chunkCount: code("chunks"))))
 }
 
 @Test func mermaidShowsConsumerDirectionCollectiveWorkspaceAndInvocation() throws {
@@ -175,8 +175,8 @@ private func consumerProgram() -> Program {
     let id = StorageID(0)
     let source = PullExpression.endpoint(PullEndpoint(code("buffer.source", captures: ["buffer": buffer.id]), reads: [StorageRegion(id)]))
     let program = Program(name: "captures", parameters: [.value(buffer)], storage: [StorageResource(id, "buffer", provenance: .borrowed(buffer.id))], body:
-        .drain(source: .map(source: source, transform: code("{ $0 + buffer.count }", captures: ["buffer": buffer.id])),
-               destination: .endpoint(PushEndpoint(code("discard"), writes: [])), execution: Execution(backend: code("backend"))))
+        .terminal(.drain(source: .map(source: source, transform: code("{ $0 + buffer.count }", captures: ["buffer": buffer.id])),
+                         destination: .endpoint(PushEndpoint(code("discard"), writes: [])), execution: Execution(backend: code("backend")))))
     try program.validateStructure()
     let diagram = program.mermaidDetailedDiagram
     let map = try nodeID(in: diagram, containing: "buffer.count")
@@ -196,7 +196,7 @@ private func mutableBindingsProgram() -> Program {
             .varBinding(.push(sink, .reference(output.id)), body: .sequence([
                 .assign(.value(scalar.id, .swift(code("1")))),
                 .assign(.push(sink.id, .reference(output.id))),
-                .drain(source: .reference(input.id), destination: .reference(sink.id), execution: Execution(backend: code("backend"))),
+                .terminal(.drain(source: .reference(input.id), destination: .reference(sink.id), execution: Execution(backend: code("backend")))),
             ]))))
 }
 

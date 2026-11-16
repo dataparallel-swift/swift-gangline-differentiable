@@ -42,11 +42,11 @@ statement ::= let(initializer, body)
             | sequence(statement, ...)
             | conditional(value, thenStatement, elseStatement)
             | check(fragment, [readRegion, ...])
-            | drain(pull, push, execution)
-            | collective(operation)
+            | terminal(operation)
 
-collective ::= reduceTree(reduction)
-             | reduceChunks(reduction, chunkCount)
+terminal ::= drain(pull, push, execution)
+           | reduceTree(reduction)
+           | reduceChunks(reduction, chunkCount)
 ```
 
 `Program.body` is a recursive `Statement`. Bindings scope over their body;
@@ -75,8 +75,11 @@ let input = PullBinding(SymbolID(0), "input")
 let output = PushBinding(SymbolID(1), "output")
 let shared = PullBinding(SymbolID(2), "shared")
 let body = Statement.letBinding(.pull(shared, .reference(input.id)), body:
-    .drain(source: .reference(shared.id),
-           destination: .reference(output.id), execution: execution))
+    .terminal(.drain(
+        source: .reference(shared.id),
+        destination: .reference(output.id),
+        execution: execution
+    )))
 // Program parameters would be [.pull(input), .push(output)].
 ```
 
@@ -102,7 +105,10 @@ precise restriction, view/alias requirements and the audited production subset.
 
 Pull and Push construction describes lazy indexed producers and consumers.
 Combinators compose those interfaces, and scatter returns a Push expression.
-Drains and terminal collectives execute them with a supplied backend. Binding a
+`Statement.terminal(Terminal)` executes them with a supplied backend. Its cases
+are drain, reduceTree and reduceChunks; bindings, control flow and ordered checks
+remain statements. Reduction cases retain cross-element combining and workspace
+semantics rather than being encoded as pointwise drains. Binding a
 Pull does not snapshot its elements or bind them to a storage version.
 Construction expressions themselves retain their Swift behavior; no purity or
 allocation claim is inferred merely because they construct a Pull or Push.

@@ -89,11 +89,11 @@ private func bound(_ expression: PullExpression) -> Program {
         name: "view",
         parameters: [],
         storage: [StorageResource(storage, "a")],
-        body: .drain(
+        body: .terminal(.drain(
             source: source,
             destination: .endpoint(PushEndpoint(code("lanes"), writes: [StorageWrite(StorageRegion(storage, view: view), .overwrite)])),
             execution: serial
-        )
+        ))
     )
     #expect(throws: StructureError.unboundSymbol(missing.symbol)) { try program.validateStructure() }
 
@@ -116,7 +116,7 @@ private func bound(_ expression: PullExpression) -> Program {
         scratch: Workspace(code("scratch"), regions: []),
         execution: serial
     )
-    let program = Program(name: "reduce", parameters: [], body: .collective(.reduceTree(reduction)))
+    let program = Program(name: "reduce", parameters: [], body: .terminal(.reduceTree(reduction)))
     #expect(throws: StructureError.unboundSymbol(missing.symbol)) { try program.validateStructure() }
 }
 
@@ -140,11 +140,11 @@ private func bound(_ expression: PullExpression) -> Program {
         name: "selection",
         parameters: [],
         storage: [StorageResource(id, "a")],
-        body: .drain(
+        body: .terminal(.drain(
             source: .endpoint(PullEndpoint(code("a.source"), reads: [StorageRegion(id, view: view)])),
             destination: sink,
             execution: serial
-        )
+        ))
     )
     #expect(throws: StructureError.unboundSymbol(missing.symbol)) { try program.validateStructure() }
 }
@@ -162,7 +162,7 @@ private func bound(_ expression: PullExpression) -> Program {
         guard case .unknown = reduction.semantics else {
             Issue.record("combining syntax must not infer an algebra contract"); continue
         }
-        let program = Program(name: "unknown", parameters: [], body: .collective(.reduceTree(reduction)))
+        let program = Program(name: "unknown", parameters: [], body: .terminal(.reduceTree(reduction)))
         try program.validateStructure()
         #expect(program.prettyPrinted.contains("unknown"))
     }

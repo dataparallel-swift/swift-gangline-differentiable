@@ -20,9 +20,9 @@ import Testing
     try program.validateStructure()
     guard case let .letBinding(.pull(shared, .endpoint(h)), .sequence(terminals)) = program.body,
           terminals.count == 3,
-          case let .drain(_, .endpoint(destination), _) = terminals[0],
-          case let .collective(.reduceTree(square)) = terminals[1],
-          case let .collective(.reduceTree(gathered)) = terminals[2],
+          case let .terminal(.drain(_, .endpoint(destination), _)) = terminals[0],
+          case let .terminal(.reduceTree(square)) = terminals[1],
+          case let .terminal(.reduceTree(gathered)) = terminals[2],
           case let .map(.reference(squareSource), _) = square.source,
           case let .gather(.reference(gatherSource), _, _, _) = gathered.source
     else {
@@ -41,9 +41,9 @@ import Testing
     let program = HandwrittenNetworks.writeThrice()
     try program.validateStructure()
     guard case let .sequence(terminals) = program.body, terminals.count == 3,
-          case let .drain(_, .endpoint(first), _) = terminals[0],
-          case let .drain(_, .scatter(.endpoint(second), _, _, _), _) = terminals[1],
-          case let .drain(_, .endpoint(third), _) = terminals[2]
+          case let .terminal(.drain(_, .endpoint(first), _)) = terminals[0],
+          case let .terminal(.drain(_, .scatter(.endpoint(second), _, _, _), _)) = terminals[1],
+          case let .terminal(.drain(_, .endpoint(third), _)) = terminals[2]
     else {
         Issue.record("write-thrice must preserve three ordered writes")
         return

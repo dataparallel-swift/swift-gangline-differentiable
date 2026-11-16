@@ -2,5 +2,5 @@
 import GanglineIR
 
 func fixture(_ pull: PullExpression, _ push: PushExpression, _ code: SwiftFragment, _ execution: Execution) {
-    _ = Statement.drain(source: push, destination: pull, execution: execution)
+    _ = Statement.terminal(.drain(source: push, destination: pull, execution: execution))
 }

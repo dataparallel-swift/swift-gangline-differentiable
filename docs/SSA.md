@@ -67,8 +67,9 @@ resource; no buffer allocation, snapshot or copy is implied. The output retains
 endpoint regions, composed routing contracts, write behavior, backend, try/await
 syntax and reduction algorithm/arguments. Workspace clobbers are writes, too.
 
-`TerminalEffects` records reads with a reason and writes with previous/result
-versions. Full whole-element initialization/overwrite kills the old value only
+`NormalizedOperationKind.terminal(Terminal, effects:)` pairs each terminal with
+its common effect summary. `TerminalEffects` records reads with a reason and
+writes with previous/result versions. Full whole-element initialization/overwrite kills the old value only
 when the view and every restricting route establish full coverage. Bounds alone,
 injectivity alone, partial coverage or unknown coverage never establish a kill.
 Full coverage is relative to Gangline's complete terminal iteration domain and

@@ -202,14 +202,17 @@ private func statementText(_ statement: Statement) -> String {
                                     form("else", [statementText(elseBranch)])])
     case let .check(code, reads):
         return form("check", [swiftText(code), form("reads", reads.map(regionText))])
+    case let .terminal(value): return terminalText(value)
+    }
+}
+
+private func terminalText(_ terminal: Terminal) -> String {
+    switch terminal {
     case let .drain(source, destination, execution):
-        return form("drain", [expressionText(source), expressionText(destination), executionText(execution)])
-    case let .collective(collective):
-        return switch collective {
-        case let .reduceTree(reduction): form("reduceTree", reductionText(reduction))
-        case let .reduceChunks(reduction, chunkCount):
-            form("reduceChunks", reductionText(reduction) + [form("chunkCount", [swiftText(chunkCount)])])
-        }
+        form("drain", [expressionText(source), expressionText(destination), executionText(execution)])
+    case let .reduceTree(reduction): form("reduceTree", reductionText(reduction))
+    case let .reduceChunks(reduction, chunkCount):
+        form("reduceChunks", reductionText(reduction) + [form("chunkCount", [swiftText(chunkCount)])])
     }
 }
 
@@ -246,15 +249,8 @@ private func normalizedText(_ region: NormalizedRegion) -> String {
             contents = [form("define " + text.binding, [text.value])]
         case let .check(code, reads):
             contents = [form("check", [swiftText(code)] + reads.map(readText))]
-        case let .drain(source, destination, execution, effects):
-            contents = [form("drain", [
-                expressionText(source),
-                expressionText(destination),
-                executionText(execution),
-                effectsText(effects),
-            ])]
-        case let .collective(c, effects):
-            contents = [statementText(.collective(c)), effectsText(effects)]
+        case let .terminal(value, effects):
+            contents = [terminalText(value), effectsText(effects)]
         case let .conditional(condition, yes, no, bindings, storage):
             contents = [form("conditional", [
                 form("condition", [expressionText(condition)]),

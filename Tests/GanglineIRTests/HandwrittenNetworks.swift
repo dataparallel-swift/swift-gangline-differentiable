@@ -35,7 +35,7 @@ enum HandwrittenNetworks {
         )
         let workspace = Workspace(n.use(scratch.binding), regions: [n.whole(scratch)])
         func reduction(_ source: PullExpression, into output: Buffer) -> Statement {
-            .collective(.reduceTree(Reduction(
+            .terminal(.reduceTree(Reduction(
                 source: source,
                 initial: code("0"),
                 combining: code("{ $0 + $1 }"),
@@ -50,7 +50,7 @@ enum HandwrittenNetworks {
         return n.program(.letBinding(
             .pull(shared, n.pull(h, shape: n.use(shape))),
             body: .sequence([
-                .drain(source: producer, destination: n.push(h, shape: n.use(shape)), execution: n.execution),
+                .terminal(.drain(source: producer, destination: n.push(h, shape: n.use(shape)), execution: n.execution)),
                 reduction(.map(source: .reference(shared.id), transform: code("{ $0 * $0 }")), into: y0),
                 reduction(.gather(
                     source: .reference(shared.id),
@@ -72,10 +72,12 @@ enum HandwrittenNetworks {
         let flag = n.parameter("flag")
         let source: PullBinding = n.local("source")
         return n.program(.letBinding(.pull(source, n.pull(x)), body: .sequence([
-            .conditional(condition: .reference(flag.id), then:
-                .drain(source: n.pull(input), destination: n.push(x), execution: n.execution),
-                else: .sequence([])),
-            .drain(source: .reference(source.id), destination: n.push(output), execution: n.execution),
+            .conditional(
+                condition: .reference(flag.id),
+                then: .terminal(.drain(source: n.pull(input), destination: n.push(x), execution: n.execution)),
+                else: .sequence([])
+            ),
+            .terminal(.drain(source: .reference(source.id), destination: n.push(output), execution: n.execution)),
         ])))
     }
 
@@ -95,10 +97,13 @@ enum HandwrittenNetworks {
         return n.program(.sequence([
             .check(n.fragment("try validateOffsets(offsets, sourceCount)", [offsets, sourceCount]), reads: []),
             .letBinding(.pull(totals, reduction), body: .sequence([
-                .drain(source: n.pull(replacement), destination: n.push(input), execution: n.execution),
-                .drain(source: .map(source: .reference(totals.id), transform: code("{ $0 * 2 }")),
-                       destination: n.push(first), execution: n.execution),
-                .drain(source: .reference(totals.id), destination: n.push(second), execution: n.execution),
+                .terminal(.drain(source: n.pull(replacement), destination: n.push(input), execution: n.execution)),
+                .terminal(.drain(
+                    source: .map(source: .reference(totals.id), transform: code("{ $0 * 2 }")),
+                    destination: n.push(first),
+                    execution: n.execution
+                )),
+                .terminal(.drain(source: .reference(totals.id), destination: n.push(second), execution: n.execution)),
             ])),
         ]))
     }
@@ -113,16 +118,20 @@ enum HandwrittenNetworks {
         let shape = n.parameter("shape")
         let contributionShape = n.parameter("contributionShape")
         return n.program(.sequence([
-            .drain(source: n.pull(x, shape: n.use(shape)), destination: n.push(output, shape: n.use(shape)), execution: n.execution),
-            .drain(source: n.pull(contributions, shape: n.use(contributionShape)), destination:
+            .terminal(.drain(source: n.pull(x, shape: n.use(shape)), destination: n.push(output, shape: n.use(shape)), execution: n.execution)),
+            .terminal(.drain(source: n.pull(contributions, shape: n.use(contributionShape)), destination:
                 .scatter(
                     destination: n.push(output, shape: n.use(shape), behavior: .accumulate),
                     shape: n.use(contributionShape),
                     index: n.fragment("{ [indices[$0[0]]] }", [indices]),
                     routing: RoutingContract(key: "indices", inBounds: .supplied("wrapper validates indices"))
                 ),
-                execution: n.execution),
-            .drain(source: n.pull(increments, shape: n.use(shape)), destination: n.push(output, shape: n.use(shape), behavior: .accumulate), execution: n.execution),
+                execution: n.execution)),
+            .terminal(.drain(
+                source: n.pull(increments, shape: n.use(shape)),
+                destination: n.push(output, shape: n.use(shape), behavior: .accumulate),
+                execution: n.execution
+            )),
         ]))
     }
 

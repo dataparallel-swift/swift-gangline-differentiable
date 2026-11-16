@@ -28,7 +28,7 @@ import Testing
                     .assign(.value(value.id, .reference(value.id))),
                     .assign(.pull(pull.id, producer)),
                     .assign(.push(push.id, consumer)),
-                    .drain(source: .reference(pull.id), destination: .reference(push.id), execution: Execution(backend: code(".sequential()"))),
+                    .terminal(.drain(source: .reference(pull.id), destination: .reference(push.id), execution: Execution(backend: code(".sequential()")))),
                 ])))))
     try program.validateStructure()
     #expect(program.prettyPrinted.contains("assign %1 [pull]"))

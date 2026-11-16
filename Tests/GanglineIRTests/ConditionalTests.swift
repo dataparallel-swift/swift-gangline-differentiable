@@ -24,8 +24,8 @@ private func conditionalProgram(_ body: Statement, parameters: [Parameter] = [])
     try program.validateStructure()
     guard case let .letBinding(.pull(binding, .endpoint(source)), .sequence(statements)) = program.body,
           statements.count == 2,
-          case let .conditional(.reference(flag), .drain(_, .endpoint(write), _), .sequence(empty)) = statements[0],
-          case let .drain(.reference(laterRead), .endpoint(output), _) = statements[1]
+          case let .conditional(.reference(flag), .terminal(.drain(_, .endpoint(write), _)), .sequence(empty)) = statements[0],
+          case let .terminal(.drain(.reference(laterRead), .endpoint(output), _)) = statements[1]
     else {
         Issue.record("expected conditional overwrite followed by a live read"); return
     }
@@ -61,7 +61,7 @@ private func conditionalProgram(_ body: Statement, parameters: [Parameter] = [])
         .varBinding(.pull(pull, producer), body:
             .varBinding(.push(push, consumer), body: .sequence([
                 .conditional(condition: .reference(flag.id), then: branch, else: assignments),
-                .drain(source: .reference(pull.id), destination: .reference(push.id), execution: Execution(backend: code("backend"))),
+                .terminal(.drain(source: .reference(pull.id), destination: .reference(push.id), execution: Execution(backend: code("backend")))),
             ])))), parameters: [.value(flag)])
     try program.validateStructure()
     #expect(program.prettyPrinted.split(separator: "\n").filter { $0.contains("(conditional") }.count == 2)
@@ -69,10 +69,10 @@ private func conditionalProgram(_ body: Statement, parameters: [Parameter] = [])
 
 @Test(arguments: [true, false]) func bothConditionalRegionsAreValidatedWithoutEvaluatingThePredicate(inThen: Bool) throws {
     let missing = StorageID(99)
-    let invalid = Statement.drain(
+    let invalid = Statement.terminal(.drain(
         source: .endpoint(PullEndpoint(code("source"), reads: [StorageRegion(missing)])),
         destination: .endpoint(PushEndpoint(code("discard"), writes: [])), execution: Execution(backend: code("backend"))
-    )
+    ))
     let program = conditionalProgram(.conditional(condition: .swift(code("false")),
                                                   then: inThen ? invalid : .sequence([]),
                                                   else: inThen ? .sequence([]) : invalid))

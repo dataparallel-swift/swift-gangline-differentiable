@@ -37,9 +37,9 @@ import Testing
     ))
     let program = Program(name: "routed", parameters: [.value(source), .value(soa), .value(domain), .value(scale), .value(routes)], storage: [inputStorage, outputStorage], body:
         .letBinding(.pull(mapped, .map(source: pull, transform: code("{ $0 * scale }", captures: ["scale": scale.id]))), body:
-            .drain(source: .gather(source: .reference(mapped.id), shape: shape, index: index),
-                   destination: .scatter(destination: push, shape: shape, index: index),
-                   execution: Execution(backend: code(".sequential()")))))
+            .terminal(.drain(source: .gather(source: .reference(mapped.id), shape: shape, index: index),
+                             destination: .scatter(destination: push, shape: shape, index: index),
+                             execution: Execution(backend: code(".sequential()"))))))
     try program.validateStructure()
     for node in ["(pull", "(push", "(map", "(gather", "(scatter", "(accumulate", "(drain"] {
         #expect(program.prettyPrinted.contains(node))
@@ -58,7 +58,7 @@ import Testing
     let destination = PushExpression.contramap(destination: .contrazip([discard, discard]), auxiliary: [source],
                                                transform: code("{ input, auxiliary in (input.0 + auxiliary, input.1) }"))
     let program = Program(name: "discard", parameters: [.value(domain)], body:
-        .drain(source: .zip([source, source]), destination: destination, execution: Execution(backend: code(".sequential()"))))
+        .terminal(.drain(source: .zip([source, source]), destination: destination, execution: Execution(backend: code(".sequential()")))))
     try program.validateStructure()
     #expect(program.storage.isEmpty)
     #expect(program.prettyPrinted.contains("(contramap"))
@@ -87,8 +87,8 @@ import Testing
     )
     let program = Program(name: "reductions", parameters: [.value(input), .value(output), .value(scratch), .value(backend), .value(context), .value(chunks)],
                           storage: [inputStorage, outputStorage, scratchStorage], body: .sequence([
-                              .collective(.reduceTree(reduction)),
-                              .collective(.reduceChunks(reduction, chunkCount: code("chunks", captures: ["chunks": chunks.id]))),
+                              .terminal(.reduceTree(reduction)),
+                              .terminal(.reduceChunks(reduction, chunkCount: code("chunks", captures: ["chunks": chunks.id]))),
                           ]))
     try program.validateStructure()
     #expect(program.prettyPrinted.contains("(reduceTree"))
@@ -166,10 +166,10 @@ import Testing
 
 @Test func resourceAndProductMetadataErrorsAreRejected() throws {
     let unknown = StorageID(99)
-    let program = Program(name: "unknown", parameters: [], body: .drain(
+    let program = Program(name: "unknown", parameters: [], body: .terminal(.drain(
         source: .endpoint(PullEndpoint(code("externalSource"), reads: [StorageRegion(unknown)])),
         destination: .endpoint(PushEndpoint(code("discard"), writes: [])), execution: Execution(backend: code(".sequential()"))
-    ))
+    )))
     #expect(throws: StructureError.unknownStorage(unknown)) { try program.validateStructure() }
     let duplicate = Program(name: "duplicate", parameters: [], storage: [StorageResource(unknown, "a"), StorageResource(unknown, "b")], body: .sequence([]))
     #expect(throws: StructureError.duplicateStorage(unknown)) { try duplicate.validateStructure() }

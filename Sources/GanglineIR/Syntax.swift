@@ -59,8 +59,7 @@ public indirect enum Statement: Sendable {
     /// Declared regions and value captures must cover its reads. The check runs
     /// only if reached; preserve its region and position relative to effects.
     case check(SwiftFragment, reads: [StorageRegion])
-    case drain(source: PullExpression, destination: PushExpression, execution: Execution)
-    case collective(Collective)
+    case terminal(Terminal)
 }
 
 /// Lazy indexed producers. Only producer-returning combinators are representable.
@@ -318,11 +317,13 @@ public enum TryKind: String, Sendable {
     case forced
 }
 
-// MARK: Collectives
+// MARK: Terminals
 
-/// Executing collectives preserve algorithm identity and call arguments. Add
-/// cases as upstream terminal APIs grow; do not erase them into a generic sum.
-public enum Collective: Sendable {
+/// Executing network operations connect lazy producers and consumers using a
+/// supplied backend. Cases retain their algorithm, arguments and workspace;
+/// reductions are not pointwise drains. Construction alone does not execute them.
+public enum Terminal: Sendable {
+    case drain(source: PullExpression, destination: PushExpression, execution: Execution)
     case reduceTree(Reduction)
     case reduceChunks(Reduction, chunkCount: SwiftFragment)
 }

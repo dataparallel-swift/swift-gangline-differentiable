@@ -74,8 +74,7 @@ public struct NormalizedOperation: Sendable {
 public indirect enum NormalizedOperationKind: Sendable {
     case binding(BindingInitializer)
     case check(SwiftFragment, reads: [VersionedRead])
-    case drain(source: PullExpression, destination: PushExpression, execution: Execution, effects: TerminalEffects)
-    case collective(Collective, effects: TerminalEffects)
+    case terminal(Terminal, effects: TerminalEffects)
     case conditional(
         condition: ValueExpression,
         then: NormalizedRegion,

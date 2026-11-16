@@ -19,7 +19,7 @@ import Testing
 private func terminals(_ region: NormalizedRegion) -> [TerminalEffects] {
     region.operations.compactMap {
         switch $0.kind {
-        case let .drain(_, _, _, effects), let .collective(_, effects): effects
+        case let .terminal(_, effects): effects
         default: nil
         }
     }
@@ -128,7 +128,7 @@ private func program(_ body: Statement, count: Int = 3, disjoint: Bool = true) -
 }
 
 private func drain(_ p: PullExpression, _ q: PushExpression) -> Statement {
-    .drain(source: p, destination: q, execution: serial)
+    .terminal(.drain(source: p, destination: q, execution: serial))
 }
 
 @Test func SSABothSidedAndNestedWritesUseDistinctVersionsWithoutUnneededJoins() throws {
@@ -261,7 +261,7 @@ private func drain(_ p: PullExpression, _ q: PushExpression) -> Statement {
     ])
     #expect(Set(effects.writes.map { $0.result.storage }) == [StorageID(1), StorageID(2)])
     #expect(effects.writes.allSatisfy { !$0.killsPrevious && $0.conditional })
-    guard case let .drain(.reference(p), .reference(q), _, _) = result.body.operations[4].kind else {
+    guard case let .terminal(.drain(.reference(p), .reference(q), _), _) = result.body.operations[4].kind else {
         Issue.record("missing selected handles")
         return
     }
@@ -363,11 +363,11 @@ private func drain(_ p: PullExpression, _ q: PushExpression) -> Statement {
 }
 
 @Test func SSAUnknownSafetyCustomWritesAndUncontractedParametersFailExplicitly() throws {
-    let unknown = Statement.drain(
+    let unknown = Statement.terminal(.drain(
         source: source(0),
         destination: sink(1),
         execution: Execution(backend: code("backend"))
-    )
+    ))
     #expect(throws: NormalizationError.missingAccessSafety) { try program(unknown).normalized() }
     #expect(throws: NormalizationError.customWrite(StorageID(1))) {
         try program(drain(source(0), sink(1, behavior: .custom(code("combine"))))).normalized()
@@ -406,7 +406,7 @@ private func drain(_ p: PullExpression, _ q: PushExpression) -> Statement {
         accessSafety: .serial(.supplied("sequential")),
         overlapSafety: .supplied("caller establishes iteration-local update")
     )
-    let result = try program(.drain(source: read, destination: write, execution: contracted)).normalized()
+    let result = try program(.terminal(.drain(source: read, destination: write, execution: contracted))).normalized()
     #expect(terminals(result.body).first?.reads.first?.version.generation == 0)
     let unknown = PullExpression.endpoint(PullEndpoint(code("read"), reads: [region(nil)]))
     let unknownWrite = PushExpression.endpoint(PushEndpoint(
@@ -453,7 +453,7 @@ private func drain(_ p: PullExpression, _ q: PushExpression) -> Statement {
 
 @Test func SSAOptionalTryCannotKillEntryContentsAfterSwallowedFailure() throws {
     let execution = Execution(backend: code("backend"), tryKind: .optional, accessSafety: .serial(.supplied("serial")))
-    let result = try program(.drain(source: source(0), destination: sink(1), execution: execution)).normalized()
+    let result = try program(.terminal(.drain(source: source(0), destination: sink(1), execution: execution))).normalized()
     let effects = try #require(terminals(result.body).first)
     #expect(effects.writes.first?.conditional == true)
     #expect(effects.writes.first?.killsPrevious == false)
@@ -578,10 +578,10 @@ private func drain(_ p: PullExpression, _ q: PushExpression) -> Statement {
         parameters: [.value(count)],
         storage: [base.storage[0], base.storage[1], resource],
         disjointStorage: base.disjointStorage,
-        body: .collective(.reduceChunks(reduction, chunkCount: code("count", captures: ["count": count.id])))
+        body: .terminal(.reduceChunks(reduction, chunkCount: code("count", captures: ["count": count.id])))
     )
     let result = try input.normalized()
-    guard case let .collective(.reduceChunks(r, chunks), effects) = result.body.operations[0].kind,
+    guard case let .terminal(.reduceChunks(r, chunks), effects) = result.body.operations[0].kind,
           case let .value(parameter) = result.parameters[0]
     else {
         Issue.record("lost chunk reduction")

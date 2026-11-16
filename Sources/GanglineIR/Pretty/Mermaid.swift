@@ -464,6 +464,12 @@ private struct MermaidWriter {
             captures(code, at: result)
             reads(regions, at: result, role: "validation read")
             return MermaidFlow(entry: result, exit: result)
+        case let .terminal(value): return networkTerminal(value)
+        }
+    }
+
+    mutating func networkTerminal(_ value: Terminal) -> MermaidFlow {
+        switch value {
         case let .drain(source, destination, execution):
             let call = terminal("drain", execution: execution)
             let input = pull(source)
@@ -472,11 +478,8 @@ private struct MermaidWriter {
             edge(call, output, "values")
             endGroup()
             return MermaidFlow(entry: call, exit: call)
-        case let .collective(collective):
-            switch collective {
-            case let .reduceTree(value): return reduction(value, name: "reduceTree")
-            case let .reduceChunks(value, chunks): return reduction(value, name: "reduceChunks", chunks: chunks)
-            }
+        case let .reduceTree(value): return reduction(value, name: "reduceTree")
+        case let .reduceChunks(value, chunks): return reduction(value, name: "reduceChunks", chunks: chunks)
         }
     }
 }

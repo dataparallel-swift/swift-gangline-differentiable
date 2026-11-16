@@ -268,17 +268,21 @@ private struct StructureChecker {
             for read in reads {
                 try region(read)
             }
+        case let .terminal(value):
+            try terminal(value)
+        }
+    }
+
+    mutating func terminal(_ value: Terminal) throws {
+        switch value {
         case let .drain(source, destination, execution):
             try expression(source)
             try expression(destination)
             try self.execution(execution)
-        case let .collective(collective):
-            switch collective {
-            case let .reduceTree(reduction): try self.reduction(reduction)
-            case let .reduceChunks(reduction, chunkCount):
-                try self.reduction(reduction)
-                try fragment(chunkCount)
-            }
+        case let .reduceTree(reduction): try self.reduction(reduction)
+        case let .reduceChunks(reduction, chunkCount):
+            try self.reduction(reduction)
+            try fragment(chunkCount)
         }
     }
 }

@@ -11,6 +11,6 @@ func fixture(_ pull: PullExpression, _ push: PushExpression, _ code: SwiftFragme
             .varBinding(.push(PushBinding(SymbolID(4), "sink"), push), body: .sequence([
                 .assign(.push(PushID(4), push)),
                 .conditional(condition: .reference(v.id), then: .sequence([]), else: .sequence([])),
-                .drain(source: .reference(p.id), destination: .reference(q.id), execution: execution),
+                .terminal(.drain(source: .reference(p.id), destination: .reference(q.id), execution: execution)),
             ]))))
 }

@@ -22,9 +22,9 @@ import Testing
           case let .check(validation, _) = statements[0],
           case let .letBinding(.pull(totals, .segmentedReduce(.endpoint(source), offsets, initial, combining, semantics)), .sequence(drains)) = statements[1],
           drains.count == 3,
-          case let .drain(_, .endpoint(write), _) = drains[0],
-          case let .drain(.map(.reference(first), _), _, _) = drains[1],
-          case let .drain(.reference(second), _, _) = drains[2]
+          case let .terminal(.drain(_, .endpoint(write), _)) = drains[0],
+          case let .terminal(.drain(.map(.reference(first), _), _, _)) = drains[1],
+          case let .terminal(.drain(.reference(second), _, _)) = drains[2]
     else {
         Issue.record("segmented producer lost its source or lazy sharing shape"); return
     }

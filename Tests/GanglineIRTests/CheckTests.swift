@@ -21,16 +21,22 @@ import Testing
     let resource = StorageID(0)
     let read = StorageRegion(resource)
     let check = Statement.check(code("try validate(buffer)", captures: ["buffer": buffer.id]), reads: [read])
-    let drain = Statement.drain(source: .endpoint(PullEndpoint(code("buffer.source", captures: ["buffer": buffer.id]), reads: [read])),
-                                destination: .endpoint(PushEndpoint(code("discard"), writes: [])), execution: Execution(backend: code("backend")))
-    let program = Program(name: "checked", parameters: [.value(flag), .value(buffer)],
-                          storage: [StorageResource(resource, "buffer", provenance: .borrowed(buffer.id))], body:
-                          .conditional(condition: .reference(flag.id), then: .sequence([check, drain]), else: .sequence([])))
+    let drain = Statement.terminal(.drain(
+        source: .endpoint(PullEndpoint(code("buffer.source", captures: ["buffer": buffer.id]), reads: [read])),
+        destination: .endpoint(PushEndpoint(code("discard"), writes: [])),
+        execution: Execution(backend: code("backend"))
+    ))
+    let program = Program(
+        name: "checked",
+        parameters: [.value(flag), .value(buffer)],
+        storage: [StorageResource(resource, "buffer", provenance: .borrowed(buffer.id))],
+        body: .conditional(condition: .reference(flag.id), then: .sequence([check, drain]), else: .sequence([]))
+    )
     try program.validateStructure()
     guard case let .conditional(_, .sequence(statements), .sequence(empty)) = program.body,
           statements.count == 2,
           case let .check(fragment, reads) = statements[0],
-          case .drain = statements[1]
+          case .terminal(.drain) = statements[1]
     else {
         Issue.record("validation lost its branch or execution position"); return
     }

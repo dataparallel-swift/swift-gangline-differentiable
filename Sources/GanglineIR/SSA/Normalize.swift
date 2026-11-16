@@ -346,6 +346,67 @@ final class Normalizer {
         }
     }
 
+    func terminal(_ value: Terminal, _ env: inout Environment, _ output: inout [NormalizedOperation]) throws {
+        switch value {
+        case let .drain(p, q, e):
+            let p = pull(p, env)
+            let q = push(q, env)
+            let e = execution(e, env)
+            let footprints = try combine(accesses(p, [], false), accesses(q, []))
+            var deps = ordered(env)
+            dependencies(p, &deps)
+            dependencies(q, &deps)
+            dependencies(e, &deps)
+            let id = operationID()
+            let effects = try effects(footprints, e, id, &env, &deps)
+            append(id, .terminal(.drain(source: p, destination: q, execution: e), effects: effects), deps, &env, &output)
+        case let .reduceTree(source):
+            try terminalReduction(source, chunks: nil, &env, &output)
+        case let .reduceChunks(source, chunks):
+            try terminalReduction(source, chunks: chunks, &env, &output)
+        }
+    }
+
+    func terminalReduction(
+        _ source: Reduction,
+        chunks: SwiftFragment?,
+        _ env: inout Environment,
+        _ output: inout [NormalizedOperation]
+    ) throws {
+        let r = reduction(source, env)
+        var deps = ordered(env)
+        let replacement: Terminal
+        if let chunks {
+            let chunks = fragment(chunks, env)
+            dependencies(chunks, &deps)
+            replacement = .reduceChunks(r, chunkCount: chunks)
+        } else {
+            replacement = .reduceTree(r)
+        }
+        var footprints = try combine(accesses(r.source, [], true), accesses(r.output, []))
+        for i in footprints.indices {
+            for region in r.scratch.regions {
+                footprints[i].writes.append(PendingWrite(
+                    access: Access(region: region, routes: [], reduced: false),
+                    behavior: .overwrite,
+                    workspace: true
+                ))
+            }
+        }
+        dependencies(r.source, &deps)
+        dependencies(r.output, &deps)
+        dependencies(r.initial, &deps)
+        dependencies(r.combining, &deps)
+        dependencies(r.scratch.value, &deps)
+        dependencies(r.execution, &deps)
+        for region in r.scratch.regions {
+            dependencies(region, &deps)
+        }
+        let id = operationID()
+        let effects = try effects(footprints, r.execution, id, &env, &deps)
+        append(id, .terminal(replacement, effects: effects), deps, &env, &output)
+    }
+
     func region(_ source: Statement, _ env: inout Environment) throws -> NormalizedRegion {
         var operations: [NormalizedOperation] = []
         try statement(source, &env, &operations)
@@ -384,54 +445,8 @@ final class Normalizer {
                 return VersionedRead(version: v, region: r, routing: [], reason: .check)
             }
             append(id, .check(code, reads: versions), deps, &env, &output)
-        case let .drain(p, q, e):
-            let p = pull(p, env)
-            let q = push(q, env)
-            let e = execution(e, env)
-            let footprints = try combine(accesses(p, [], false), accesses(q, []))
-            var deps = ordered(env)
-            dependencies(p, &deps)
-            dependencies(q, &deps)
-            dependencies(e, &deps)
-            let id = operationID()
-            let effects = try effects(footprints, e, id, &env, &deps)
-            append(id, .drain(source: p, destination: q, execution: e, effects: effects), deps, &env, &output)
-        case let .collective(c):
-            let replacement: Collective
-            let r: Reduction
-            var deps = ordered(env)
-            switch c {
-            case let .reduceTree(source):
-                r = reduction(source, env)
-                replacement = .reduceTree(r)
-            case let .reduceChunks(source, chunks):
-                r = reduction(source, env)
-                let chunks = fragment(chunks, env)
-                dependencies(chunks, &deps)
-                replacement = .reduceChunks(r, chunkCount: chunks)
-            }
-            var footprints = try combine(accesses(r.source, [], true), accesses(r.output, []))
-            for i in footprints.indices {
-                for region in r.scratch.regions {
-                    footprints[i].writes.append(PendingWrite(
-                        access: Access(region: region, routes: [], reduced: false),
-                        behavior: .overwrite,
-                        workspace: true
-                    ))
-                }
-            }
-            dependencies(r.source, &deps)
-            dependencies(r.output, &deps)
-            dependencies(r.initial, &deps)
-            dependencies(r.combining, &deps)
-            dependencies(r.scratch.value, &deps)
-            dependencies(r.execution, &deps)
-            for region in r.scratch.regions {
-                dependencies(region, &deps)
-            }
-            let id = operationID()
-            let effects = try effects(footprints, r.execution, id, &env, &deps)
-            append(id, .collective(replacement, effects: effects), deps, &env, &output)
+        case let .terminal(value):
+            try terminal(value, &env, &output)
         case let .conditional(condition, yes, no):
             let condition = value(condition, env)
             let id = operationID()
