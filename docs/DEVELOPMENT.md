@@ -56,6 +56,11 @@ The manifest uses public SwiftSyntax with a 602.x compatibility range;
 Package.resolved records the tested version. SwiftParser is needed by tests.
 The root has no macro/SPI linkage or dependency on the current source frontend.
 
+For compiled primal-emission checks, run `scripts/check-primal-emission.sh`.
+The [emission guide](PRIMAL-EMISSION.md) owns the lowering boundary, deterministic
+corpus and inspectable artifact paths. This command builds generated ordinary
+Gangline code in a separate package, independently of the root IR test executable.
+
 For source-network diagrams, use `program.mermaidDiagram` or run
 `scripts/export-ir-diagrams.sh` to export the handwritten fixtures. The
 [diagram guide](IR-DIAGRAMS.md) owns rendering and Ghostty/Kitty display commands.

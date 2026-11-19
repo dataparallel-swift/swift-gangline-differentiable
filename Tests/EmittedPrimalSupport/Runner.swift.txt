@@ -1,0 +1,135 @@
+import Foundation
+import Gangline
+
+@main
+struct PrimalChecks {
+    static func main() async throws {
+        // Independent loop controls; no source/SSA interpreter or shared lowering.
+        for count in [0, 1, 2, 5, 17, 65] {
+            let values = (0..<count).map { Double($0) * 0.13 - 0.7 }
+            let indices = count == 0 ? [] : (0..<(count + 3)).map { ($0 * 7 + 1) % count }
+            for p in [-0.8, 0.0, 1.3] {
+                let x = buffer(values)
+                let h = buffer(Array(repeating: -99, count: count))
+                let y0 = Buffer([0.0], shape: Shape<0>([]))
+                let y1 = Buffer([0.0], shape: Shape<0>([]))
+                let scratchCount = max(treeReductionScratchCount(count), treeReductionScratchCount(indices.count), 3)
+                let scratch = buffer(Array(repeating: -77, count: scratchCount))
+                var expectedH: [Double] = []
+                var expected0 = 0.0
+                var expected1 = 0.0
+                for x in values {
+                    let value = sin(p * x)
+                    expectedH.append(value)
+                    expected0 += value * value
+                }
+                for index in indices { expected1 += expectedH[index] }
+                sharedProducer(x, h, y0, y1, scratch, p: p, indices: indices,
+                               shape: x.shape, gatheredShape: Shape<1>([indices.count]))
+                close(h.values, expectedH)
+                close(y0.values, [expected0])
+                close(y1.values, [expected1])
+                sharedChunks(x, h, y0, y1, scratch, p: p, indices: indices,
+                             shape: x.shape, gatheredShape: Shape<1>([indices.count]))
+                close(y0.values, [expected0])
+                close(y1.values, [expected1])
+            }
+            let x = buffer(values)
+            let contributions = buffer(indices.indices.map { Double($0) * 0.3 - 1 })
+            let increments = buffer(values.map { $0 * 0.2 })
+            let output = buffer(Array(repeating: -999, count: count))
+            var expected = values
+            for (i, index) in indices.enumerated() { expected[index] += contributions.values[i] }
+            for i in expected.indices { expected[i] += increments.values[i] }
+            for _ in 0..<2 { // Reuse the same destination; full overwrite kills old contents.
+                writeThrice(x, contributions, increments, output, indices: indices,
+                            shape: x.shape, contributionShape: contributions.shape)
+                close(output.values, expected)
+            }
+            for flag in [false, true] {
+                let replacement = buffer(values.map { $0 + 10 })
+                let current = buffer(values)
+                let result = buffer(Array(repeating: -9, count: count))
+                conditionalOverwrite(replacement, current, result, flag: flag)
+                close(result.values, flag ? replacement.values : values)
+            }
+        }
+        for flag in [false, true] {
+            let input = buffer([1, 2, 3, 4])
+            for useAsync in [false, true] {
+                let output = buffer([-9, -9, -9, -9])
+                let alternate = buffer([-9, -9, -9, -9])
+                if useAsync {
+                    try await joinedAsync(input, output, alternate, flag: flag, marker: 42)
+                } else {
+                    try joined(input, output, alternate, flag: flag)
+                }
+                close(output.values, flag ? [-9, -9, -9, -9] : [6, 8, 10, 12])
+                close(alternate.values, flag ? [5, 6, 7, 8] : [-9, -9, -9, -9])
+            }
+            let output = buffer([-9, -9, -9, -9])
+            try checked(input, output, flag: flag, expected: -9, expectedAfter: flag ? 1 : -9)
+            close(output.values, flag ? input.values : [-9, -9, -9, -9])
+            do {
+                try checked(input, output, flag: flag, expected: 123, expectedAfter: 456)
+                preconditionFailure("initial check should fail")
+            } catch CheckFailure.unexpectedValue {}
+            let invalid = buffer([-1, 2, 3, 4])
+            let untouched = buffer([-9, -9, -9, -9])
+            if flag {
+                do {
+                    try checked(invalid, untouched, flag: true, expected: -9, expectedAfter: -1)
+                    preconditionFailure("branch check should fail")
+                } catch CheckFailure.unexpectedValue {}
+            } else {
+                try checked(invalid, untouched, flag: false, expected: -9, expectedAfter: -9)
+            }
+            close(untouched.values, [-9, -9, -9, -9])
+        }
+        let a = buffer([1, 2, 3])
+        let b = buffer([4, 5, 6])
+        let c = buffer([7, 8, 9])
+        let left = buffer([0, 0, 0])
+        let right = buffer([0, 0, 0])
+        let third = buffer([0, 0, 0])
+        combinators(a, b, c, left, right, third)
+        close(left.values, [5, 7, 9])
+        close(right.values, [-7, -8, -9])
+        close(third.values, [12, 15, 18])
+        for asynchronous in [false, true] {
+            let destination = buffer([-9, -9, -9])
+            if asynchronous { try await parallelCopy(a, destination) }
+            else { try throwingCopy(a, destination) }
+            close(destination.values, a.values)
+        }
+        let failingInput = buffer([1, -1, 3])
+        let failedOutput = buffer([-9, -9, -9])
+        do {
+            try throwingCopy(failingInput, failedOutput)
+            preconditionFailure("terminal should propagate the body failure")
+        } catch CheckFailure.unexpectedValue {}
+        close(failedOutput.values, [1, -9, -9])
+        let optionalOutput = buffer([-9, -9, -9])
+        optionalCopy(failingInput, optionalOutput)
+        close(optionalOutput.values, [1, -9, -9])
+        let forcedOutput = buffer([-9, -9, -9])
+        forcedCopy(a, forcedOutput)
+        close(forcedOutput.values, a.values)
+        do {
+            try await parallelCopy(failingInput, buffer([-9, -9, -9]))
+            preconditionFailure("async terminal should propagate the body failure")
+        } catch CheckFailure.unexpectedValue {}
+        let backendOutput = buffer([-9, -9, -9])
+        do {
+            try await backendFailure(a, backendOutput, fail: true)
+            preconditionFailure("backend failure should propagate")
+        } catch BackendFault.unavailable {}
+        close(backendOutput.values, [-9, -9, -9])
+        try await backendFailure(a, backendOutput, fail: false)
+        close(backendOutput.values, a.values)
+        let partialOutput = buffer([10, 20, 30, 40])
+        partial(buffer([1, 2, 3, 4]), partialOutput)
+        close(partialOutput.values, [1, 20, 2, 40])
+        print("Emitted primal checks passed: shared producer/tree/chunks, write-thrice, live reads, conditional joins, capture hygiene, partial writes and ordered failures.")
+    }
+}

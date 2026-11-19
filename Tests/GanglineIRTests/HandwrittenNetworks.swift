@@ -17,7 +17,7 @@ import GanglineIR
 /// Kernel bodies inside already-established buffer borrows. These are direct AST
 /// constructions, not a source frontend, numerical implementation or SSA output.
 enum HandwrittenNetworks {
-    static func sharedProducer() -> Program {
+    static func sharedProducer(chunkCount: Int? = nil) -> Program {
         let n = Network("sharedProducer")
         let x = n.buffer("x")
         let h = n.buffer("h")
@@ -33,9 +33,9 @@ enum HandwrittenNetworks {
             source: n.pull(x, shape: n.use(shape)),
             transform: n.fragment("{ sin(p * $0) }", [p])
         )
-        let workspace = Workspace(n.use(scratch.binding), regions: [n.whole(scratch)])
+        let workspace = Workspace(n.fragment("scratch.storage", [scratch.binding]), regions: [n.whole(scratch)])
         func reduction(_ source: PullExpression, into output: Buffer) -> Statement {
-            .terminal(.reduceTree(Reduction(
+            let reduction = Reduction(
                 source: source,
                 initial: code("0"),
                 combining: code("{ $0 + $1 }"),
@@ -43,7 +43,11 @@ enum HandwrittenNetworks {
                 scratch: workspace,
                 execution: n.execution,
                 semantics: .addition
-            )))
+            )
+            if let chunkCount {
+                return .terminal(.reduceChunks(reduction, chunkCount: code(String(chunkCount))))
+            }
+            return .terminal(.reduceTree(reduction))
         }
         // Deliberately construct the h source before the producer writes h.
         // It remains a live borrowed source, not a snapshot of the initial h.
@@ -55,7 +59,7 @@ enum HandwrittenNetworks {
                 reduction(.gather(
                     source: .reference(shared.id),
                     shape: n.use(gatheredShape),
-                    index: n.fragment("{ [indices[$0[0]]] }", [indices]),
+                    index: n.fragment("{ Index([indices[$0[0]]]) }", [indices]),
                     routing: RoutingContract(key: "indices", inBounds: .supplied("wrapper validates indices"))
                 ), into: y1),
             ])
@@ -123,7 +127,7 @@ enum HandwrittenNetworks {
                 .scatter(
                     destination: n.push(output, shape: n.use(shape), behavior: .accumulate),
                     shape: n.use(contributionShape),
-                    index: n.fragment("{ [indices[$0[0]]] }", [indices]),
+                    index: n.fragment("{ Index([indices[$0[0]]]) }", [indices]),
                     routing: RoutingContract(key: "indices", inBounds: .supplied("wrapper validates indices"))
                 ),
                 execution: n.execution)),
@@ -134,17 +138,16 @@ enum HandwrittenNetworks {
             )),
         ]))
     }
-
 }
 
-private struct Buffer {
+struct Buffer {
     let binding: ValueBinding
     let resource: StorageResource
 }
 
 /// Test-only spelling helpers. Parameters represent already-borrowed buffer
 /// handles/views; allocation, validation and borrowing live outside these bodies.
-private final class Network {
+final class Network {
     let name: String
     var parameters: [Parameter] = []
     var storage: [StorageResource] = []

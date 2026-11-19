@@ -323,6 +323,9 @@ public enum TryKind: String, Sendable {
 /// supplied backend. Cases retain their algorithm, arguments and workspace;
 /// reductions are not pointwise drains. Construction alone does not execute them.
 public enum Terminal: Sendable {
+    /// Uses Push.drain: construct the destination, then the source, then execution
+    /// arguments. Capture must bind effectful operands explicitly if its original
+    /// Swift call uses a different evaluation order.
     case drain(source: PullExpression, destination: PushExpression, execution: Execution)
     case reduceTree(Reduction)
     case reduceChunks(Reduction, chunkCount: SwiftFragment)

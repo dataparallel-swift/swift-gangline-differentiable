@@ -2,8 +2,9 @@
 
 **Audience:** Contributors implementing capture, network transformation and emission.
 **Status:** Hand-constructed AST, reference/contract validation and
-printing. A separate [SSA pass](SSA.md) now normalizes it; no source frontend,
-numerical emitter or AD yet.
+printing. A separate [SSA pass](SSA.md) normalizes it, and the
+[primal emitter](PRIMAL-EMISSION.md) produces ordinary Gangline Swift. No source
+frontend or AD yet.
 
 The grammar is defined in [Syntax.swift](../Sources/GanglineIR/Syntax.swift).
 It models Gangline's interfaces and operations, rather than a functional array

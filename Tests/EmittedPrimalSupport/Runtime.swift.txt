@@ -1,0 +1,101 @@
+import Foundation
+import Gangline
+import GanglineSequential
+
+// Test-only owners. Stable pointer-backed storage, initialized and disjoint per
+// instance. The corpus is sequential; no endpoint escapes these owners' lifetime.
+// This adapter is outside generated functions and supplies their borrow boundary.
+final class Buffer<let Rank: Int>: @unchecked Sendable {
+    let pointer: UnsafeMutablePointer<Double>
+    let shape: Shape<Rank>
+
+    init(_ values: [Double], shape: Shape<Rank>) {
+        precondition(values.count == shape.size)
+        self.shape = shape
+        pointer = .allocate(capacity: max(1, values.count))
+        for (index, value) in values.enumerated() {
+            pointer.advanced(by: index).initialize(to: value)
+        }
+    }
+
+    deinit {
+        pointer.deinitialize(count: shape.size)
+        pointer.deallocate()
+    }
+
+    var source: Pull<Rank, Never, Double> {
+        Pull(shape: shape, from: UnsafeBufferPointer(start: pointer, count: shape.size))
+    }
+
+    var sink: Push<Rank, Never, Double> {
+        Push(shape: shape, into: UnsafeMutableBufferPointer(start: pointer, count: shape.size))
+    }
+
+    var storage: MutableStorageView<Rank, Double> {
+        MutableStorageView(source: source, sink: sink)
+    }
+
+    var accumulating: Push<Rank, Never, Double> {
+        Push(shape: shape) { [self] index, value in
+            pointer[shape.linearize(index)] += value
+        }
+    }
+
+    var throwingSource: Pull<Rank, CheckFailure, Double> {
+        Pull(shape: shape) { [self] index throws(CheckFailure) in
+            let value = pointer[shape.linearize(index)]
+            if value < 0 { throw .unexpectedValue }
+            return value
+        }
+    }
+
+    var throwingSink: Push<Rank, CheckFailure, Double> {
+        Push(shape: shape) { [self] index, value throws(CheckFailure) in
+            pointer[shape.linearize(index)] = value
+        }
+    }
+
+    var values: [Double] { Array(UnsafeBufferPointer(start: pointer, count: shape.size)) }
+}
+
+func buffer(_ values: [Double]) -> Buffer<1> {
+    Buffer(values, shape: Shape<1>([values.count]))
+}
+
+struct Collision { let value: Double }
+enum CheckFailure: Error { case unexpectedValue }
+
+func requireFirst<let Rank: Int>(_ buffer: Buffer<Rank>, _ expected: Double) throws(CheckFailure) {
+    if buffer.shape.size > 0 && buffer.pointer[0] != expected { throw .unexpectedValue }
+}
+
+func close(_ actual: [Double], _ expected: [Double]) {
+    precondition(actual.count == expected.count)
+    for (a, b) in Swift.zip(actual, expected) {
+        precondition(abs(a - b) < 1e-10 * max(1, abs(b)), "\(actual) != \(expected)")
+    }
+}
+
+// A deliberately fallible executor verifies that emission retains backend-origin
+// failures and the caller-supplied context, independently of scalar body errors.
+enum BackendFault: Error { case unavailable }
+struct FailingContext: Sendable { let shouldFail: Bool }
+// Use the generic-policy async witness pattern from upstream typed-failure tests.
+// Custom synchronous witness variants crash Swift 6.3.3 before numerical emission.
+struct Fallible<P: ExecutionErrorPolicy>: AsynchronousBackend where P.BackendFailure == BackendFault {
+    typealias Errors = P
+    typealias Context = FailingContext
+    static var defaultContext: Context { Context(shouldFail: false) }
+
+    static func parallelFor<let Rank: Int>(
+        _ shape: Shape<Rank>,
+        with context: borrowing Context,
+        _ body: @Sendable @escaping (Index<Rank>) throws(BodyFailure) -> Void
+    ) async throws(P.Failure) {
+        if context.shouldFail { throw P.backend(.unavailable) }
+        for offset in 0..<shape.size {
+            do { try body(shape.delinearize(offset)) }
+            catch { throw P.body(error) }
+        }
+    }
+}

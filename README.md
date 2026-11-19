@@ -14,7 +14,8 @@ seeded reverse for the shared nonlinear producer. It imports only upstream
 Gangline and Foundation. [Reference measurements and controls](docs/BENCHMARK-REFERENCE.md)
 explain the target and its current execution costs.
 
-Automatic differentiation and concrete-code generation are **not implemented**.
+Automatic differentiation is **not implemented**. Primal Swift emission from
+handwritten normalized IR is implemented.
 A second [write-thrice reference](docs/WRITE-THRICE-FIXTURE.md) exercises repeated
 writes and accumulation into one buffer, with a handwritten floating-point split
 and independent correctness controls. Both examples are targets for automatic
