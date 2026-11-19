@@ -28,7 +28,7 @@ public func chunkPrimal(_ x: [Double], p: Double, routing: Routing) throws -> Ou
 
     let y0 = upstreamChunkSum(Pull(from: h).map { $0 * $0 }, scratch: &scratch)
     let gathered = gather(Pull(from: h), shape: Shape<1>([routing.indices.count])) { j in
-        [routing.indices[j[0]]]
+        Index([routing.indices[j[0]]])
     }
     let y1 = upstreamChunkSum(gathered, scratch: &scratch)
     return Outputs(sumSquares: y0, gatheredSum: y1)
@@ -45,7 +45,7 @@ public func chunkAugmentedForward(_ x: [Double], p: Double, routing: Routing) th
 
     let y0 = upstreamChunkSum(Pull(from: h).map { $0 * $0 }, scratch: &scratch)
     let gathered = gather(Pull(from: h), shape: Shape<1>([routing.indices.count])) { j in
-        [routing.indices[j[0]]]
+        Index([routing.indices[j[0]]])
     }
     let y1 = upstreamChunkSum(gathered, scratch: &scratch)
     return ForwardResult(
@@ -75,7 +75,7 @@ public func chunkReverse(_ saved: Residuals, seeds: OutputCotangents) -> InputCo
         // Reverse y1 = sum(gather(h, indices)): broadcast b and scatter-add.
         let gatherContributions = fill(shape: Shape<1>([saved.routing.indices.count]), repeating: seeds.gatheredSum)
         let addGather = Push<1, Never, Double>(shape: gatherContributions.shape) { j, value in
-            let i: Index<1> = [saved.routing.indices[j[0]]]
+            let i = Index<1>([saved.routing.indices[j[0]]])
             accumulator.sink.consume(accumulator.source.produce(at: i) + value, at: i)
         }
         addGather.drain(from: gatherContributions, using: .sequential())

@@ -154,20 +154,20 @@ func buffer_square_opaque(_ h: [Double], _: [Int], scratch: inout [Double]) -> D
 @inline(never)
 func array_gather_visible(_ h: [Double], _ indices: [Int], scratch: inout [Double]) -> Double {
     let input = Pull(from: h)
-    return chunks(gather(input, shape: Shape<1>([indices.count])) { [indices[$0[0]]] }, scratch: &scratch, chunkCount: 16)
+    return chunks(gather(input, shape: Shape<1>([indices.count])) { Index([indices[$0[0]]]) }, scratch: &scratch, chunkCount: 16)
 }
 
 @inline(never)
 func array_gather_opaque(_ h: [Double], _ indices: [Int], scratch: inout [Double]) -> Double {
     let input = Pull(from: h)
-    return opaqueChunks(gather(input, shape: Shape<1>([indices.count])) { [indices[$0[0]]] }, scratch: &scratch)
+    return opaqueChunks(gather(input, shape: Shape<1>([indices.count])) { Index([indices[$0[0]]]) }, scratch: &scratch)
 }
 
 @inline(never)
 func buffer_gather_visible(_ h: [Double], _ indices: [Int], scratch: inout [Double]) -> Double {
     h.withUnsafeBufferPointer { buffer in
         let input = Pull(from: buffer)
-        return chunks(gather(input, shape: Shape<1>([indices.count])) { [indices[$0[0]]] }, scratch: &scratch, chunkCount: 16)
+        return chunks(gather(input, shape: Shape<1>([indices.count])) { Index([indices[$0[0]]]) }, scratch: &scratch, chunkCount: 16)
     }
 }
 
@@ -175,7 +175,7 @@ func buffer_gather_visible(_ h: [Double], _ indices: [Int], scratch: inout [Doub
 func buffer_gather_opaque(_ h: [Double], _ indices: [Int], scratch: inout [Double]) -> Double {
     h.withUnsafeBufferPointer { buffer in
         let input = Pull(from: buffer)
-        return opaqueChunks(gather(input, shape: Shape<1>([indices.count])) { [indices[$0[0]]] }, scratch: &scratch)
+        return opaqueChunks(gather(input, shape: Shape<1>([indices.count])) { Index([indices[$0[0]]]) }, scratch: &scratch)
     }
 }
 

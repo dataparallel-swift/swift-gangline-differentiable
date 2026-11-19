@@ -89,7 +89,7 @@ public func primal(_ x: [Double], p: Double, routing: Routing) throws -> Outputs
 
     let y0 = upstreamTreeSum(Pull(from: h).map { $0 * $0 }, scratch: &scratch)
     let gathered = gather(Pull(from: h), shape: Shape<1>([routing.indices.count])) { j in
-        [routing.indices[j[0]]]
+        Index([routing.indices[j[0]]])
     }
     let y1 = upstreamTreeSum(gathered, scratch: &scratch)
     return Outputs(sumSquares: y0, gatheredSum: y1)
@@ -106,7 +106,7 @@ public func augmentedForward(_ x: [Double], p: Double, routing: Routing) throws 
 
     let y0 = upstreamTreeSum(Pull(from: h).map { $0 * $0 }, scratch: &scratch)
     let gathered = gather(Pull(from: h), shape: Shape<1>([routing.indices.count])) { j in
-        [routing.indices[j[0]]]
+        Index([routing.indices[j[0]]])
     }
     let y1 = upstreamTreeSum(gathered, scratch: &scratch)
     return ForwardResult(
@@ -136,7 +136,7 @@ public func reverse(_ saved: Residuals, seeds: OutputCotangents) -> InputCotange
         // Reverse y1 = sum(gather(h, indices)): broadcast b and scatter-add.
         let gatherContributions = fill(shape: Shape<1>([saved.routing.indices.count]), repeating: seeds.gatheredSum)
         let addGather = Push<1, Never, Double>(shape: gatherContributions.shape) { j, value in
-            let i: Index<1> = [saved.routing.indices[j[0]]]
+            let i: Index<1> = Index([saved.routing.indices[j[0]]])
             accumulator.sink.consume(accumulator.source.produce(at: i) + value, at: i)
         }
         addGather.drain(from: gatherContributions, using: .sequential())

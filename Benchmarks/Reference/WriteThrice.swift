@@ -40,7 +40,7 @@ public enum WriteThriceReference {
             let iota = Pull<1, Never, Int>(shape: shape) { i in i[0] }
             sink.drain(from: iota, using: .sequential())
             scatter(into: add, shape: Shape<1>([10])) { j in
-                [(j[0] * j[0]) % count]
+                Index([(j[0] * j[0]) % count])
             }.drain(from: fill(shape: Shape<1>([10]), repeating: 1), using: .sequential())
             add.drain(from: fill(shape: shape, repeating: 1), using: .sequential())
         }
@@ -91,7 +91,7 @@ public enum WriteThriceReference {
             }
             sink.drain(from: Pull(from: x), using: .sequential())
             scatter(into: add, shape: Shape<1>([contributions.count])) { j in
-                [routing.indices[j[0]]]
+                Index([routing.indices[j[0]]])
             }.drain(from: Pull(from: contributions), using: .sequential())
             add.drain(from: Pull(from: increments), using: .sequential())
         }
@@ -113,7 +113,7 @@ public enum WriteThriceReference {
         guard seed.count == saved.routing.count else { throw InvalidInput.seedCount }
         let increments = Array(Pull(from: seed), using: .sequential())
         let contributions = Array(gather(Pull(from: seed), shape: Shape<1>([saved.routing.indices.count])) { j in
-            [saved.routing.indices[j[0]]]
+            Index([saved.routing.indices[j[0]]])
         }, using: .sequential())
         let x = Array(Pull(from: seed), using: .sequential())
         return Cotangents(x: x, contributions: contributions, increments: increments)

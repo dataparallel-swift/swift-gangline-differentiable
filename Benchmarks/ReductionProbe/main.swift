@@ -139,7 +139,7 @@ for n in [1024, 65536] {
     for kind in ["identity", "square", "gather"] {
         let source: Pull<1, Never, Double> = switch kind {
         case "square": Pull(from: h).map { $0 * $0 }
-        case "gather": gather(Pull(from: h), shape: Shape<1>([n])) { [indices[$0[0]]] }
+        case "gather": gather(Pull(from: h), shape: Shape<1>([n])) { Index([indices[$0[0]]]) }
         default: Pull(from: h)
         }
         @inline(__always)
@@ -152,14 +152,14 @@ for n in [1024, 65536] {
         }
         let expected = loops(&scratch)
         precondition(upstream(source, scratch: &scratch) == expected)
-        precondition(directTree(n, scratch: &scratch) { source.produce(at: [$0]) } == expected)
+        precondition(directTree(n, scratch: &scratch) { source.produce(at: Index([$0])) } == expected)
         for round in 0 ..< 3 {
             let order = round % 2 == 0 ? ["upstream", "hybrid", "loops"] : ["loops", "hybrid", "upstream"]
             for implementation in order {
                 measure("\(kind)-\(implementation)", n: n, round: round, operation: {
                     switch implementation {
                     case "upstream": upstream(source, scratch: &scratch)
-                    case "hybrid": directTree(n, scratch: &scratch) { source.produce(at: [$0]) }
+                    case "hybrid": directTree(n, scratch: &scratch) { source.produce(at: Index([$0])) }
                     default: loops(&scratch)
                     }
                 }, checksum: { value in precondition(value == expected); return value })
@@ -169,7 +169,7 @@ for n in [1024, 65536] {
     for kind in ["identity", "square", "gather"] {
         let source: Pull<1, Never, Double> = switch kind {
         case "square": Pull(from: h).map { $0 * $0 }
-        case "gather": gather(Pull(from: h), shape: Shape<1>([n])) { [indices[$0[0]]] }
+        case "gather": gather(Pull(from: h), shape: Shape<1>([n])) { Index([indices[$0[0]]]) }
         default: Pull(from: h)
         }
         for chunkCount in [1, 16, 256] {
