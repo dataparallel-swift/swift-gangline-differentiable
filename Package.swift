@@ -60,7 +60,11 @@ let package = Package(
         ),
         .executableTarget(name: "UpstreamSplitBenchmark", dependencies: ["UpstreamSplitReference", "SplitBenchmarkSupport"],
                           path: "Benchmarks/SharedNonlinear"),
-        .testTarget(name: "UpstreamSplitReferenceTests", dependencies: ["UpstreamSplitReference"]),
+        .testTarget(name: "UpstreamSplitReferenceTests", dependencies: [
+            "UpstreamSplitReference",
+            .product(name: "Gangline", package: "swift-gangline"),
+            .product(name: "GanglineSequential", package: "swift-gangline"),
+        ]),
     ] + swiftADTargets,
     swiftLanguageModes: [.v6]
 )

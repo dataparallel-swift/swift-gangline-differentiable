@@ -1,8 +1,10 @@
 # Benchmark reference and measurement notes
 
+This guide covers the handwritten numerical references and diagnostic probes.
 ## What the package contains
 
-All executable research lives under `Benchmarks/`:
+The shared-producer and write-thrice references live under `Benchmarks/Reference/`.
+The benchmark driver and isolated probes live alongside them.
 
 The reference is a target for future emitted code, not a public package API.
 Its source imports only Foundation and upstream Gangline products. The
@@ -81,8 +83,10 @@ interposer and a positive control (95 calls in the recorded runs). Counts exclud
 unintercepted APIs/threads and do not measure physical peak memory or prove every
 drain allocation-free. Never use instrumented elapsed times as ordinary timing.
 
-## Recorded findings
+## Historical findings
 
+These historical measurements describe a development baseline. The reproduction
+commands above exercise the current source and compatible Gangline checkout.
 October 29, 2026, release Swift 6.3.3, aarch64 Noble on a shared 16-core Apple
 Podman VM, without affinity or a reserved host. M=N with repeated gather indices;
 p=0.8 and output seeds (1.3,-0.4). Native Swift 6.2.1 checks establish correctness,

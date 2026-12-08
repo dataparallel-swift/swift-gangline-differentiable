@@ -1,5 +1,8 @@
 # Repository architecture
 
+The package contains the core IR, executable numerical references and isolated
+capture experiments.
+
 ## Core IR
 
 `Sources/GanglineIR` owns the [network AST](CORE-IR.md), SwiftSyntax wrappers,
@@ -28,8 +31,7 @@ Mermaid projects source and normalized programs.
 to ordinary upstream Gangline functions. It preserves the supplied declaration
 context and uses SwiftSyntax reference rewriting; generated kernels have no IR
 runtime dependency.
-`Tests/GanglineIRTests` constructs small networks and handwritten milestone/
-production-shaped programs. The [storage note](STORAGE-CONTRACTS.md) owns the
+`Tests/GanglineIRTests` constructs small handwritten networks for structure, storage effects and emission. The [storage note](STORAGE-CONTRACTS.md) owns the
 borrowed-kernel boundary and accepted invariant set. Core metadata records these
 contracts; normalization consumes supplied facts conservatively. Runtime
 establishment and AD interpretation remain later work. Tests establish structure,
@@ -70,5 +72,3 @@ reasoning; the [worked split](SHARED-PRODUCER-SPLIT.md) owns the mathematics.
 
 Keep raw benchmark output and generated IR in ignored artifact directories.
 Documentation records compact methods, conclusions, provenance and known limits.
-The backup branch named in the benchmark guide preserves the removed runtime
-experiment and its raw evidence; main does not maintain that execution path.

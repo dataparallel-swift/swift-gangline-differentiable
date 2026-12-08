@@ -143,3 +143,5 @@ options. Ghostty supports the
 Later capture/generation tasks can write the same format to stage-specific files.
 The current source printer establishes the visual vocabulary; normalized SSA and
 reverse graphs need printers for those representations once they exist.
+
+The source export includes synthetic routed and component overwrite fixtures.

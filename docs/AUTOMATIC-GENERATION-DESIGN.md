@@ -2,8 +2,7 @@
 
 **Audience:** Contributors choosing and implementing the differentiation pipeline.
 **Status:** Working proposal, recorded October 30, 2026, against the validated
-benchmark reference, with the decisions of November 7 below. Automatic generation
-is not implemented. This is a starting point for investigation, not a frozen
+benchmark reference. Automatic differentiation is not implemented. This is a starting point for investigation, not a frozen
 architecture or public API.
 
 ## Starting point and intended boundary
@@ -38,7 +37,8 @@ should have concrete dependencies, storage and accumulation, rather than execute
 by traversing that representation. This does not mandate one giant function:
 separate passes, residual records and concrete numerical regions remain useful.
 The [current repository](ARCHITECTURE.md) contains numerical references and the
-network core AST. It has no current source reifier or numerical emitter.
+network core AST, [SSA normalisation](SSA.md) and [primal emission](PRIMAL-EMISSION.md).
+Source capture is still experimental.
 Generation must not recreate a runtime interpreter as its numerical execution path.
 
 The [core network AST](CORE-IR.md) now models Gangline directly: Pull/Push and
@@ -74,8 +74,8 @@ language or assuming source strings describe all dataflow. A local derivative
 provider owns scalar AD and its supported contracts.
 
 The core-to-analysis boundary is now network AST to binding SSA and versioned
-storage dataflow, followed by AD/residual and execution planning. This is an
-intended pipeline, not an existing SSA or AD implementation. The committed macro
+storage dataflow. Differentiation, residual selection and execution planning
+remain proposed stages. The committed macro
 and plugin probes retain build-staging evidence; reconnect them only after the
 core boundary is stable.
 
@@ -200,8 +200,7 @@ No requirement to wrap each scalar function in a struct is selected here.
 
 Residual pruning, save/recompute policy, workspace reuse, larger-scale fusion and
 scheduling can grow incrementally. Higher derivatives, parallel reverse and GPU
-execution require their own contracts and evidence. The first milestone does not
-depend on private companion sources or a complete optimizer.
+execution require their own contracts and evidence. The first milestone needs a bounded set of transformation rules.
 
 ## Storage and reverse interface boundaries
 
@@ -211,3 +210,7 @@ current-contents reads and physical overlap remain explicit analysis inputs.
 Distinct SIMD lane indices can still rewrite the same physical element.
 
 ## First proposed checkpoint
+
+Capture a bounded source kernel, recover its storage effects and emit an
+ordinary Gangline primal. Then derive an augmented forward and seeded reverse
+for the shared-producer fixture and compare them with independent controls.

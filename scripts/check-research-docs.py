@@ -3,15 +3,26 @@
 
 from pathlib import Path
 import re
+import subprocess
 import sys
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 EXCLUDED_FILES = {ROOT / "INITIAL.md"}
-FILES = [
-    path for path in sorted(ROOT.glob("*.md")) + sorted((ROOT / "docs").rglob("*.md"))
-    if path not in EXCLUDED_FILES
-]
+def markdown_files():
+    if (ROOT / ".git").exists():
+        tracked = subprocess.check_output(
+            ["git", "-C", str(ROOT), "ls-files", "-z", "--", "*.md"]
+        ).decode().split("\0")
+        return sorted(
+            ROOT / name for name in tracked if name and
+            ("/" not in name or name.startswith("docs/"))
+        )
+    return sorted(ROOT.glob("*.md")) + sorted((ROOT / "docs").rglob("*.md"))
+
+
+FILES = [path for path in markdown_files() if path not in EXCLUDED_FILES]
+CHECKED_FILES = set(FILES)
 ERRORS = []
 LINKS = 0
 
@@ -68,7 +79,7 @@ for path in FILES:
             ERRORS.append(f"{name}: link needs excluded experiments: {raw}")
         elif relative.parts[:2] == ("docs", "reference") and resolved.suffix == ".pdf":
             ERRORS.append(f"{name}: link needs excluded PDF: {raw}")
-        elif not resolved.exists():
+        elif not resolved.exists() or (resolved.suffix == ".md" and resolved not in CHECKED_FILES):
             ERRORS.append(f"{name}: missing target: {raw}")
         elif target.fragment and resolved.suffix == ".md":
             if unquote(target.fragment) not in headings(resolved.read_text()):

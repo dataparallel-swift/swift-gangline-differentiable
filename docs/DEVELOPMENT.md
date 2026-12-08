@@ -1,9 +1,11 @@
 # Development dependencies and validation
 
+This research checkout builds the core network IR, executable references and tests.
 ## Local dependency setup
 
 `Package.swift` uses `GANGLINE_PATH`, defaulting to `../swift-gangline`. The source
 must provide `reduceTree`, `reduceChunks`, Gangline and GanglineSequential.
+The Gangline 0.1.0 tag uses a different reduction API.
 Check revision and dirty state before comparing results:
 
 ```sh

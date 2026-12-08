@@ -11,7 +11,7 @@ only upstream Gangline and GanglineSequential. The
 [independent controls](../Tests/UpstreamSplitReferenceTests/WriteThriceTests.swift)
 validate these handwritten programs, not an automatic transformation.
 
-## Original program
+## Integer fixture
 
 An independent loop oracle is:
 

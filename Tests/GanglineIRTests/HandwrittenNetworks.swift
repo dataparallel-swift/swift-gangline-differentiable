@@ -138,6 +138,45 @@ enum HandwrittenNetworks {
             )),
         ]))
     }
+
+    static func routedOverwrite() -> Program {
+        let n = Network("routedOverwrite")
+        let input = n.buffer("input")
+        let output = n.buffer("output")
+        let route = n.parameter("positions")
+        let shape = n.parameter("shape")
+        let destination = PushExpression.scatter(
+            destination: n.push(output),
+            shape: n.use(shape),
+            index: n.fragment("{ [positions[$0[0]]] }", [route]),
+            routing: n.routing("positions", injective: true)
+        )
+        return n.program(.terminal(.drain(source: n.pull(input), destination: destination, execution: n.execution)))
+    }
+
+    static func componentOverwrite() -> Program {
+        let n = Network("componentOverwrite")
+        let input = n.buffer("input")
+        let pairs = n.buffer("pairs")
+        let shape = n.parameter("shape")
+        let components = StorageRegion(
+            pairs.resource.id,
+            mapping: code("{ index in (element: index[0], component: 1) }"),
+            view: ViewContract(selection: .component("second"), coverage: .partial,
+                               physicalAccess: .enclosingElement,
+                               retarget: code("PairView.retargetCotangent"))
+        )
+        let destination = PushExpression.endpoint(PushEndpoint(
+            n.fragment("pairs.second", [pairs.binding]),
+            shape: n.use(shape),
+            reads: [n.whole(pairs)],
+            writes: [StorageWrite(components, .overwrite)]
+        ))
+        let execution = Execution(backend: code(".sequential()"),
+                                  accessSafety: .serial(.supplied("serial component adapter")),
+                                  overlapSafety: .supplied("the endpoint reads each pair to preserve its first component"))
+        return n.program(.terminal(.drain(source: n.pull(input), destination: destination, execution: execution)))
+    }
 }
 
 struct Buffer {
@@ -203,10 +242,6 @@ final class Network {
         }
         return .endpoint(PushEndpoint(fragment(buffer.binding.name + member, [buffer.binding]), shape: shape,
                                       writes: [StorageWrite(whole(buffer), behavior)]))
-    }
-
-    func route(_ topology: ValueBinding, field: String) -> SwiftFragment {
-        fragment("{ [topology." + field + "[$0[0]]] }", [topology])
     }
 
     func routing(_ field: String, injective: Bool = false) -> RoutingContract {

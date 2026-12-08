@@ -216,6 +216,8 @@ private func mutableBindingsProgram() -> Program {
         ("write-thrice", HandwrittenNetworks.writeThrice()),
         ("conditional-overwrite", HandwrittenNetworks.conditionalOverwrite()),
         ("segmented-producer", HandwrittenNetworks.segmentedProducer()),
+        ("routed-overwrite", HandwrittenNetworks.routedOverwrite()),
+        ("component-overwrite", HandwrittenNetworks.componentOverwrite()),
         ("consumer-composition", consumerProgram()),
         ("mutable-bindings", mutableBindingsProgram()),
         ("escaping", escapingProgram()),

@@ -1,5 +1,6 @@
 # Binding SSA and storage versions
 
+**Status:** Implemented for handwritten network IR.
 `try program.normalized()` validates the source structure and returns a separate
 `NormalizedProgram`. Its `prettyPrinted` property displays bindings, structured
 results, versions and dependency edges. The [source IR](CORE-IR.md) remains the
@@ -167,3 +168,8 @@ may-write version unless the supplied contracts establish more. Numerical policy
 and serial execution are retained even when dependencies look independent.
 
 ## Evidence and next boundary
+
+The tests cover shared producers, repeated writes, conditional joins, and
+synthetic partial and component overwrites. [Primal emission](PRIMAL-EMISSION.md)
+consumes this representation. Source capture and derivative generation are
+separate future steps.

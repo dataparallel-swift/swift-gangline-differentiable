@@ -1,10 +1,8 @@
 # Borrowed storage, views and disjointness
 
 **Audience:** Contributors settling the core-to-SSA/AD boundary.
-**Status:** The borrowed-kernel boundary and view/disjointness policy below define the supported kernel boundary. The core represents their
-machine-readable contracts, validates typed references and encodes polarity in
-the grammar. [SSA normalization](SSA.md) now consumes these contracts. Runtime checks and
-cotangent-view implementations remain later work.
+**Status:** The core represents these storage contracts and [SSA normalization](SSA.md)
+consumes them. Runtime checks and cotangent views remain future work.
 
 The [core IR](CORE-IR.md) describes a kernel inside already-established borrowing
 scopes. Storage handles refer to stable backing storage until the kernel and all
@@ -29,9 +27,8 @@ let source = Pull<1, Never, Double>(from: a)
 
 The initializer takes its collection argument by value. Its closure captures
 that immutable argument, not the caller's var binding. The caller's subsequent
-mutation is therefore not a prohibited captured-var access. The distinction applies to both that CoW case and the reference-semantic case: construct a Pull over
-a borrowed pointer, overwrite through the paired Push, then drain the Pull and
-observe the new values.
+mutation is therefore not a prohibited captured-var access. The [boundary tests](../Tests/UpstreamSplitReferenceTests/StorageBoundaryTests.swift)
+check both the CoW snapshot and the live borrowed-pointer read after a write.
 
 Within this IR boundary, every declared mutable-storage read is a live read at
 the terminal, even if its Pull was constructed earlier. We exclude a snapshot
@@ -146,13 +143,20 @@ A serial backend alone is insufficient evidence of that property.
 
 ## Handwritten IR inputs and limits
 
+The [handwritten networks](../Tests/GanglineIRTests/HandwrittenNetworks.swift)
+include a routed overwrite that leaves unselected elements intact and an adapter
+that writes the second component of a pair while reading the whole pair to
+preserve the first. The first example separates routing uniqueness from full
+coverage. The second separates logical selection from physical access.
+
+
 [HandwrittenNetworkTests.swift](../Tests/GanglineIRTests/HandwrittenNetworkTests.swift)
-checks their structure and identity relationships.
+checks the structure and identities of the shared-producer and write-thrice
+fixtures.
 [SSA tests](../Tests/GanglineIRTests/SSATests.swift) normalize the same inputs and
 check versions, structured results and conservative dependencies. Neither suite
 executes these ASTs, proves routing facts or implements dual views. They now supply explicit
 coverage/view-provider hooks, borrowed/workspace provenance, disjointness
 obligations, routing evidence and serial terminal safety. The named retarget
 providers are illustrative hooks, not existing runtime functions. Declared facts
-must be established by the integration before an analysis relies on them. The existing port tests and
-numerical references remain the correctness oracles for generated code later.
+must be established by the integration before an analysis relies on them. Independent numerical references provide correctness oracles for generated code.

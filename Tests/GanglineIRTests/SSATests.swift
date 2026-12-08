@@ -115,6 +115,24 @@ private func terminals(_ region: NormalizedRegion) -> [TerminalEffects] {
     #expect(effects[2].reads.contains { $0.version == replacement })
 }
 
+@Test func SSASyntheticOverwritesPreserveUntouchedStorage() throws {
+    let routed = try HandwrittenNetworks.routedOverwrite().normalized()
+    let routedEffects = try #require(terminals(routed.body).first)
+    let routedWrite = try #require(routedEffects.writes.first)
+    #expect(!routedWrite.killsPrevious)
+    #expect(routedEffects.reads.contains { $0.version == routedWrite.previous })
+
+    let component = try HandwrittenNetworks.componentOverwrite().normalized()
+    let componentEffects = try #require(terminals(component.body).first)
+    let componentWrite = try #require(componentEffects.writes.first)
+    #expect(!componentWrite.killsPrevious)
+    #expect(componentWrite.region.view.physicalAccess == .enclosingElement)
+    #expect(componentWrite.region.view.retarget != nil)
+    #expect(componentEffects.reads.contains {
+        $0.version == componentWrite.previous && $0.reason == .endpoint
+    })
+}
+
 private let serial = Execution(backend: code(".sequential()"), accessSafety: .serial(.supplied("sequential")))
 private func whole(_ id: Int, coverage: Coverage = .full) -> StorageRegion {
     StorageRegion(StorageID(id), view: ViewContract(
@@ -308,8 +326,7 @@ private func drain(_ p: PullExpression, _ q: PushExpression) -> Statement {
         drain(source(0), sink(1)),
         .conditional(
             condition: .swift(code("flag")),
-            then:
-            .check(code("try validate()"), reads: [whole(1)]),
+            then: .check(code("try validate()"), reads: [whole(1)]),
             else: .sequence([])
         ),
         drain(source(2), sink(1)),
@@ -384,7 +401,7 @@ private func drain(_ p: PullExpression, _ q: PushExpression) -> Statement {
     #expect(terminals(conservative.body).first?.writes.first?.killsPrevious == false)
 }
 
-@Test func SSAUnknownSafetyCustomWritesAndUncontractedParametersFailExplicitly() throws {
+@Test func SSAUnknownSafetyCustomWritesAndUncontractedParametersFailExplicitly() {
     let unknown = Statement.terminal(.drain(
         source: source(0),
         destination: sink(1),
@@ -440,7 +457,7 @@ private func drain(_ p: PullExpression, _ q: PushExpression) -> Statement {
     }
 }
 
-@Test func SSAReductionDoesNotMistakeInnerSourceForSameIndexUpdate() throws {
+@Test func SSAReductionDoesNotMistakeInnerSourceForSameIndexUpdate() {
     let input = PullExpression.segmentedReduce(
         source: source(0),
         offsets: code("offsets"),
@@ -548,7 +565,7 @@ private func drain(_ p: PullExpression, _ q: PushExpression) -> Statement {
     #expect(first.contains("kill: true conditional: false"))
 }
 
-@Test func SSANestedCaptureListDoesNotSnapshotTheEnclosingClosure() throws {
+@Test func SSANestedCaptureListDoesNotSnapshotTheEnclosingClosure() {
     let value = ValueBinding(SymbolID(0), "value")
     let closure = code(
         "{ x in let inner = { [saved = value] in saved }; return inner() * x }",
