@@ -1,35 +1,37 @@
-# Gangline + Differentiation
+# Automatic Differentiation for Gangline
 
-An experimental Swift project exploring forward- and reverse-mode differentiation
-of Gangline programs. The current implementation provides a typed network IR,
-binding and storage normalisation, and Swift primal emission. The capture probes
-are separate experiments. Automatic differentiation remains future work.
+This Swift research project explores how to differentiate programs built with
+[Gangline](https://github.com/dataparallel-swift/swift-gangline). You can inspect
+a handwritten representation of a kernel and generate Swift code for its
+original computation, called the primal. Automatic derivative generation is
+still under development.
+
+## Try it
+
+On Linux with Swift 6.3.3, run these commands from the repository root. On macOS,
+the same scripts use Podman. SwiftPM resolves Gangline 0.1.0 by default.
+
+    scripts/test-linux.sh
+    scripts/check-primal-emission.sh
+
+The second command generates Swift functions in .build/emitted-primals, builds
+them as a separate executable and checks the results. Follow the [walkthrough](docs/PRIMAL-EMISSION.md)
+to see the Swift code alongside its intermediate representation.
 
 ## Examples
 
-- The [shared nonlinear producer](docs/SHARED-PRODUCER-SPLIT.md) computes one
-  nonlinear value per input and uses the resulting buffer in two reductions. Its
-  handwritten forward and reverse show how shared values, saved primal
-  information and accumulated cotangents fit together.
-- [Write thrice](docs/WRITE-THRICE-FIXTURE.md) overwrites a buffer, adds routed
-  contributions with repeated destinations, then adds a dense input. It has
-  handwritten derivative controls and examples of emitted primal code.
-- The [primal-emission corpus](docs/PRIMAL-EMISSION.md) also checks conditional
-  overwrite, live reads, partial writes and other effects against independent
-  controls. The [storage guide](docs/STORAGE-CONTRACTS.md) explains the synthetic
-  IR examples for partial writes and component-level access.
+- The [shared nonlinear producer](docs/SHARED-PRODUCER-SPLIT.md) computes a value
+  once per input and uses it in two reductions. Its handwritten reverse pass
+  shows how the two uses contribute to one gradient.
+- [Write thrice](docs/WRITE-THRICE-FIXTURE.md) overwrites a buffer, adds values at
+  routed indices, then adds a dense input. It demonstrates how repeated writes
+  affect a reverse pass.
 
-## Development
+## Contributing
 
-SwiftPM resolves Gangline 0.1.0 by default. Set GANGLINE_PATH to use a
-compatible local checkout. Linux on Noble is the primary validation environment.
+See the [development guide](docs/DEVELOPMENT.md) for tool setup, checks and
+the local Gangline override. The [IR guide](docs/CORE-IR.md) describes the
+experimental Swift API. See [Contributing](CONTRIBUTING.md) to report bugs or
+propose changes.
 
-    scripts/build-linux.sh
-    scripts/test-linux.sh
-    scripts/check-ir-grammar.sh
-    scripts/check-primal-emission.sh
-    python3 scripts/check-research-docs.py
-
-See the [development guide](docs/DEVELOPMENT.md) for toolchain and macOS setup,
-the [architecture](docs/ARCHITECTURE.md) for the repository layout, and the
-[benchmark guide](docs/BENCHMARK-REFERENCE.md) for optional comparisons.
+Available under the [Apache License 2.0](LICENSE).

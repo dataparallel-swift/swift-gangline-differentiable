@@ -20,10 +20,9 @@ reduction is an explicit Pull node; ordered read-only checks retain validation
 inside conditional regions. Storage contracts describe logical resources and views
 without choosing physical containers or allocation layout.
 
-The earlier uncommitted macro, host generator, build plugin, full AST fixtures
-and effect graph were removed during core redesign. There is no current
-`Examples/` or root plugin target. The committed isolated probes remain staging
-evidence; a source frontend will be built against this core later.
+Source capture remains experimental. The standalone probes under Probes/ record
+capture and build integration experiments outside the root package.
+
 `SSA/` owns [normalization](SSA.md), explicit region results, terminal footprints
 and dependency derivation. The text printer also inspects normalized programs;
 Mermaid projects source and normalized programs.
