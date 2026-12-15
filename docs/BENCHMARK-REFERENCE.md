@@ -1,6 +1,7 @@
 # Benchmark reference and measurement notes
 
 This guide covers the handwritten numerical references and diagnostic probes.
+
 ## What the package contains
 
 The shared-producer and write-thrice references live under `Benchmarks/Reference/`.
@@ -15,7 +16,7 @@ executable or runtime interpreter is needed to exercise these paths.
 
 ## Reproduce
 
-From this repository, with a compatible local `../swift-gangline` checkout:
+Run the checks and probes from the repository root.
 
 ```sh
 scripts/test-linux.sh
@@ -25,10 +26,10 @@ scripts/probe-reduction.sh
 scripts/probe-specialization.sh
 ```
 
-`GANGLINE_PATH=/path/to/checkout` overrides the dependency. On macOS, start Podman;
-the scripts build release binaries in the Swift 6.3.3 Noble container with the
-dependency mounted read-only. Linux runs directly. The checkout must include
-`reduceChunks`. Consult [development setup](DEVELOPMENT.md) for tooling.
+SwiftPM uses Gangline 0.1.0 by default. Use GANGLINE_PATH to test another
+compatible checkout. The measurements below describe the earlier toolchain
+and reduction implementation recorded with the experiment.
+[Development setup](DEVELOPMENT.md)
 
 The optional Swift AD comparison additionally needs the local
 `../../swift-differentiation` checkout, or `SWIFT_DIFFERENTIATION_PATH`:

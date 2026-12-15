@@ -3,8 +3,11 @@
 import Foundation
 import PackageDescription
 
-/// Local working trees are intentional until the required APIs have releases.
 let environment = ProcessInfo.processInfo.environment
+
+let ganglineDependency: Package.Dependency = environment["GANGLINE_PATH"].map {
+    .package(name: "swift-gangline", path: $0)
+} ?? .package(url: "https://github.com/dataparallel-swift/swift-gangline.git", exact: "0.1.0")
 
 let includeSwiftADControls = environment["GANGLINE_SWIFT_AD_CONTROLS"] == "1"
 let swiftADDependencies: [Package.Dependency] = includeSwiftADControls ? [
@@ -31,7 +34,7 @@ let package = Package(
     ] + swiftADProducts,
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "602.0.0"),
-        .package(name: "swift-gangline", path: environment["GANGLINE_PATH"] ?? "../swift-gangline"),
+        ganglineDependency,
     ] + swiftADDependencies,
     targets: [
         .target(name: "GanglineIR", dependencies: [

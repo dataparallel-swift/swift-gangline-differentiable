@@ -16,7 +16,6 @@ readonly PROBE_SCRATCH="${PROBE_RUN}/build"
 sed -e 's/import GanglineDifferentiation$/import Gangline/' -e '/^@Reify$/d' \
   "${PROBE_PACKAGE}/Fixture/ReifiedKernel.swift.txt" > "${PROBE_RUN}/normalized-input.swift"
 cmp "${PROBE_RUN}/normalized-input.swift" "${PROBE_PACKAGE}/Fixture/Kernel.swift.txt"
-export GANGLINE_PATH="${GANGLINE_PATH:-${ROOT_DIR}/../swift-gangline}"
 swift --version
 cp "${PROBE_PACKAGE}/Fixture/Signatures.swift.txt" "${PROBE_PACKAGE}/Sources/Original/Signatures.swift"
 sed 's/import Gangline$/import GanglineDifferentiation/' "${PROBE_PACKAGE}/Fixture/Signatures.swift.txt" \

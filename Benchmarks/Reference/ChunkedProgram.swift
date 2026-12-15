@@ -24,7 +24,7 @@ import GanglineSequential
 public func chunkPrimal(_ x: [Double], p: Double, routing: Routing) throws -> Outputs {
     try routing.validate(x)
     let h = Array(Pull(from: x).map { sin(p * $0) }, using: .sequential())
-    var scratch = [Double](repeating: 0, count: max(chunkReductionScratchCount(x.count, chunkCount: 16), chunkReductionScratchCount(routing.indices.count, chunkCount: 16)))
+    var scratch = [Double](repeating: 0, count: max(ReduceAllStrategy.chunked(chunkCount: 16).scratchCount(for: x.count), ReduceAllStrategy.chunked(chunkCount: 16).scratchCount(for: routing.indices.count)))
 
     let y0 = upstreamChunkSum(Pull(from: h).map { $0 * $0 }, scratch: &scratch)
     let gathered = gather(Pull(from: h), shape: Shape<1>([routing.indices.count])) { j in
@@ -41,7 +41,7 @@ public func chunkPrimal(_ x: [Double], p: Double, routing: Routing) throws -> Ou
 public func chunkAugmentedForward(_ x: [Double], p: Double, routing: Routing) throws -> ForwardResult {
     try routing.validate(x)
     let h = Array(Pull(from: x).map { sin(p * $0) }, using: .sequential())
-    var scratch = [Double](repeating: 0, count: max(chunkReductionScratchCount(x.count, chunkCount: 16), chunkReductionScratchCount(routing.indices.count, chunkCount: 16)))
+    var scratch = [Double](repeating: 0, count: max(ReduceAllStrategy.chunked(chunkCount: 16).scratchCount(for: x.count), ReduceAllStrategy.chunked(chunkCount: 16).scratchCount(for: routing.indices.count)))
 
     let y0 = upstreamChunkSum(Pull(from: h).map { $0 * $0 }, scratch: &scratch)
     let gathered = gather(Pull(from: h), shape: Shape<1>([routing.indices.count])) { j in
@@ -63,7 +63,7 @@ public func chunkReverse(_ saved: Residuals, seeds: OutputCotangents) -> InputCo
     var dh = [Double](repeating: 0, count: count)
     var dx = [Double](repeating: 0, count: count)
     var dpTerms = [Double](repeating: 0, count: count)
-    var scratch = [Double](repeating: 0, count: chunkReductionScratchCount(count, chunkCount: 16))
+    var scratch = [Double](repeating: 0, count: ReduceAllStrategy.chunked(chunkCount: 16).scratchCount(for: count))
 
     dh.withUnsafeMutableBufferPointer { dhBuffer in
         // Both endpoints address this one initialized accumulator. They stay in
@@ -112,7 +112,7 @@ public func chunkValueAndGradient(_ x: [Double], p: Double, routing: Routing,
     return (forward.outputs, chunkReverse(forward.residuals, seeds: seeds))
 }
 
-/// A storage adapter for upstream reduceChunks, not an AD operation or graph executor.
+/// Adapts caller-owned scratch for a 16-chunk whole-source reduction.
 /// Keep the caller's concrete producer visible for fusion. An opaque Pull
 /// parameter otherwise leaves indirect calls in the per-element reduction loop.
 @inline(__always)
@@ -126,8 +126,8 @@ func upstreamChunkSum(_ source: Pull<1, Never, Double>, scratch: inout [Double])
         )
         withUnsafeMutablePointer(to: &result) { pointer in
             let output = UnsafeMutableBufferPointer(start: pointer, count: 1)
-            source.reduceChunks(0, { $0 + $1 }, into: Push(shape: Shape<0>([]), into: output),
-                                scratch: storage, chunkCount: 16, using: .sequential())
+            source.reduceAll(0, { $0 + $1 }, into: Push(shape: Shape<0>([]), into: output),
+                             scratch: storage, strategy: .chunked(chunkCount: 16), using: .sequential())
         }
     }
     return result

@@ -230,13 +230,16 @@ private func combinators() -> Program {
         """),
     ]
     let environment = ProcessInfo.processInfo.environment
-    let dependency = URL(fileURLWithPath: environment["GANGLINE_PATH"] ?? "../swift-gangline").standardizedFileURL.path
+    let dependency = environment["GANGLINE_PATH"].map { path in
+        let absolute = URL(fileURLWithPath: path).standardizedFileURL.path
+        return ".package(name: \"swift-gangline\", path: \(String(reflecting: absolute)))"
+    } ?? #".package(url: "https://github.com/dataparallel-swift/swift-gangline.git", exact: "0.1.0")"#
     let revision = environment["GANGLINE_EMITTED_REVISION"] ?? "unrecorded (use scripts/check-primal-emission.sh)"
     let manifest = """
     // swift-tools-version: 6.2
     import PackageDescription
     let package = Package(name: "EmittedPrimals", platforms: [.macOS("26.0")], dependencies: [
-        .package(name: "swift-gangline", path: \(String(reflecting: dependency)))
+        \(dependency)
     ], targets: [.executableTarget(name: "PrimalChecks", dependencies: [
         .product(name: "Gangline", package: "swift-gangline"),
         .product(name: "GanglineSequential", package: "swift-gangline"),

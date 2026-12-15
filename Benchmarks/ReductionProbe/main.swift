@@ -57,7 +57,7 @@ func upstream(_ source: Pull<1, Never, Double>, scratch: inout [Double]) -> Doub
     scratch.withUnsafeMutableBufferPointer { buffer in
         let storage = MutableStorageView(source: Pull(from: UnsafeBufferPointer(buffer)), sink: Push(into: buffer))
         withUnsafeMutablePointer(to: &result) { pointer in
-            source.reduceTree(0, { $0 + $1 }, into: Push(shape: Shape<0>([]), into: UnsafeMutableBufferPointer(start: pointer, count: 1)), scratch: storage, using: .sequential())
+            source.reduceAll(0, { $0 + $1 }, into: Push(shape: Shape<0>([]), into: UnsafeMutableBufferPointer(start: pointer, count: 1)), scratch: storage, strategy: .tree, using: .sequential())
         }
     }
     return result
@@ -68,7 +68,7 @@ func chunks(_ source: Pull<1, Never, Double>, scratch: inout [Double], chunkCoun
     scratch.withUnsafeMutableBufferPointer { buffer in
         let storage = MutableStorageView(source: Pull(from: UnsafeBufferPointer(buffer)), sink: Push(into: buffer))
         withUnsafeMutablePointer(to: &result) { pointer in
-            source.reduceChunks(0, { $0 + $1 }, into: Push(shape: Shape<0>([]), into: UnsafeMutableBufferPointer(start: pointer, count: 1)), scratch: storage, chunkCount: chunkCount, using: .sequential())
+            source.reduceAll(0, { $0 + $1 }, into: Push(shape: Shape<0>([]), into: UnsafeMutableBufferPointer(start: pointer, count: 1)), scratch: storage, strategy: .chunked(chunkCount: chunkCount), using: .sequential())
         }
     }
     return result
@@ -133,7 +133,7 @@ for n in [1024, 65536] {
     let p = 0.8
     let h = x.map { sin(p * $0) }
     let indices = (0 ..< n).map { $0 % (n / 2) }
-    var scratch = [Double](repeating: 0, count: treeReductionScratchCount(n))
+    var scratch = [Double](repeating: 0, count: ReduceAllStrategy.tree.scratchCount(for: n))
     // Include a hybrid: ordinary Gangline first-level producers, direct later
     // levels. This separates lazy source access from repeated tree reconstruction.
     for kind in ["identity", "square", "gather"] {
@@ -173,7 +173,7 @@ for n in [1024, 65536] {
         default: Pull(from: h)
         }
         for chunkCount in [1, 16, 256] {
-            var chunkScratch = [Double](repeating: 0, count: chunkReductionScratchCount(n, chunkCount: chunkCount))
+            var chunkScratch = [Double](repeating: 0, count: ReduceAllStrategy.chunked(chunkCount: chunkCount).scratchCount(for: n))
             @inline(__always)
             func loops(_ scratch: inout [Double]) -> Double {
                 switch kind {

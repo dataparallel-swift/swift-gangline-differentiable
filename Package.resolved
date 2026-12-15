@@ -1,6 +1,15 @@
 {
-  "originHash" : "3eccc5dc7dff4ea9b79455bacfc18c135a1389f74fa314f0a53bea96e37ebf5d",
+  "originHash" : "33bc23f0e25a5f3a064bc4b8670de40f3e0507d15ad87ca9f837748ab5e9b4d4",
   "pins" : [
+    {
+      "identity" : "swift-gangline",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/dataparallel-swift/swift-gangline.git",
+      "state" : {
+        "revision" : "edd83279826258842e58d3d36df6ae1e70195dea",
+        "version" : "0.1.0"
+      }
+    },
     {
       "identity" : "swift-syntax",
       "kind" : "remoteSourceControl",

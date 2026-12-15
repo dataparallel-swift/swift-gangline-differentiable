@@ -72,9 +72,10 @@ arm runs; structured nested regions use the same lowering recursively. Ordinary
 Swift reference/handle copying applies. Logical storage versions and storage joins
 emit no allocations, copies or buffer replacements.
 
-Terminal cases retain reduceTree versus reduceChunks, reduction arguments,
-workspace, backend/context, await and try mode. Drain uses the upstream Push.drain
-spelling; its operand evaluation order is documented on `Terminal.drain`.
+Whole-source reductions emit Gangline's reduceAll with an explicit tree or
+chunked strategy. The emitter preserves the workspace, backend, execution
+context and try or await mode. A drain uses Push.drain and constructs the
+destination before the source. See Terminal.drain for the evaluation order.
 A frontend capturing a different call spelling must introduce explicit bindings
 when needed to preserve effectful operand evaluation order. Other combinators use
 ordinary Swift receiver/argument evaluation order. Checks retain their original
@@ -86,19 +87,12 @@ There is no runtime AST traversal in the generated numerical executable.
 
 ## Compile-and-run evidence
 
-Run the authoritative Linux check (Podman on macOS):
+The check builds and runs the generated functions in a standalone package.
+That package uses Gangline 0.1.0 by default. GANGLINE_PATH overrides the
+dependency for the root and generated packages. Generated headers record the
+version or local commit and whether the local checkout has edits.
 
-```sh
-scripts/check-primal-emission.sh
-```
-
-`GANGLINE_PATH` selects the same local dependency as other validation scripts.
-The script records its revision and dirty state in generated source headers,
-exports fixtures via `swiftEmissionInspectionFixtures`, then builds and runs a
-separate release package depending **only on upstream Gangline**. It has no
-GanglineIR, SwiftSyntax, interpreter or frontend dependency.
-
-Inspect artifacts under `.build/emitted-primals/`:
+The corpus writes these files under .build/emitted-primals.
 
 - `Sources/PrimalChecks/<fixture>.swift`: actual emitted function bodies.
 - `<fixture>.ssa.txt`: normalized IR used to produce them.

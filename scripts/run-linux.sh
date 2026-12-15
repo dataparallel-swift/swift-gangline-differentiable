@@ -19,8 +19,8 @@ Options must precede the command. Existing environment overrides still work.
   --help                  Show this help.
 
 On native Linux, --swift/--image do not install or switch the host toolchain.
-On macOS, GANGLINE_PATH (default ../swift-gangline) is mounted read-only when
-present and translated to its container path. Other commands can run without it.
+On macOS, an explicit GANGLINE_PATH is mounted read-only and translated to its
+container path. Without it, SwiftPM resolves the public dependency.
 EOF
 }
 
@@ -59,6 +59,14 @@ if [[ -n "${log_path}" ]]; then
   bash "${ROOT_DIR}/scripts/run-linux.sh" -- "$@" 2>&1 | tee "${log_path}"
   exit $?
 fi
+if [[ -n "${GANGLINE_PATH:-}" ]]; then
+  if [[ ! -f "${GANGLINE_PATH}/Package.swift" ]]; then
+    echo "error: GANGLINE_PATH must contain a Package.swift: ${GANGLINE_PATH}" >&2
+    exit 2
+  fi
+  export GANGLINE_PATH="$(cd "${GANGLINE_PATH}" && pwd -P)"
+fi
+
 case "$(uname -s)" in
   Linux) exec "$@" ;;
   Darwin) ;;
@@ -75,19 +83,11 @@ container_args=(
   --volume "${ROOT_DIR}:/workspace"
   --workdir /workspace
 )
-gangline_host_path="${GANGLINE_PATH:-${ROOT_DIR}/../swift-gangline}"
-if [[ "${gangline_host_path}" != /* ]]; then
-  gangline_host_path="${ROOT_DIR}/${gangline_host_path}"
-fi
-if [[ -f "${gangline_host_path}/Package.swift" ]]; then
-  gangline_host_path="$(cd "${gangline_host_path}" && pwd -P)"
+if [[ -n "${GANGLINE_PATH:-}" ]]; then
   container_args+=(
-    --volume "${gangline_host_path}:/dependencies/swift-gangline:ro"
+    --volume "${GANGLINE_PATH}:/dependencies/swift-gangline:ro"
     --env GANGLINE_PATH=/dependencies/swift-gangline
   )
-elif [[ -n "${GANGLINE_PATH:-}" ]]; then
-  echo "error: GANGLINE_PATH must contain a Package.swift: ${gangline_host_path}" >&2
-  exit 2
 fi
 if [[ "${GANGLINE_SWIFT_AD_CONTROLS:-0}" == "1" ]]; then
   differentiation_host_path="${SWIFT_DIFFERENTIATION_PATH:-${ROOT_DIR}/../../swift-differentiation}"

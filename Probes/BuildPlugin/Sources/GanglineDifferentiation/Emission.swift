@@ -112,7 +112,7 @@ public extension Network {
                 return try "(\(expression(upstream))).map { \(symbol(name))($0) }"
             case let .gather(upstream, indices):
                 let route = routeName(indices.map(Optional.some), optional: false)
-                return try "gather(\(expression(upstream)), shape: Shape<1>([\(indices.count)])) { i in [\(route)[i[0]]] }"
+                return try "gather(\(expression(upstream)), shape: Shape<1>([\(indices.count)])) { i in Index([\(route)[i[0]]]) }"
             }
         }
         var statements: [String] = []
@@ -130,7 +130,7 @@ public extension Network {
             }
             if let indices = sink.route {
                 let route = routeName(indices, optional: true)
-                target = "scatter(into: \(target), shape: Shape<1>([\(indices.count)])) { i in \(route)[i[0]].map { [$0] } }"
+                target = "scatter(into: \(target), shape: Shape<1>([\(indices.count)])) { i in \(route)[i[0]].map { Index([$0]) } }"
             }
             statements.append("    let sink\(i) = \(target)")
             statements.append("    sink\(i).drain(from: source\(i), using: .sequential())")

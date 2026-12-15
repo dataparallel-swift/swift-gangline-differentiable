@@ -11,7 +11,7 @@ public func generated(_ input: UnsafeBufferPointer<Double>,
     let n1 = n0.map(twice)
     let n2 = n1.map({ $0 * scale })
     let n3 = Pull<1, Never, Swift.Double>(shape: Shape<1>([4]), from: UnsafeBufferPointer(start: scratch.baseAddress, count: scratch.count))
-    let n4 = gather(n3, shape: Shape<1>([4]), index: { i in [route[i[0]]] })
+    let n4 = gather(n3, shape: Shape<1>([4]), index: { i in Index([route[i[0]]]) })
     let n5 = n4.map({ Int($0) })
     let n6 = n2.map({ $0 + 1 })
     // d0: input@0 -> scratch@1; ordered after []
@@ -19,5 +19,5 @@ public func generated(_ input: UnsafeBufferPointer<Double>,
     // d1: scratch@1 -> output@1; ordered after [0]
     Push<1, Swift.Never, Swift.Double>(shape: Shape<1>([4]), into: output).contramap({ (value: Int) in Double(value) + 0.25 }).drain(from: n5, using: .sequential())
     // d2: input@0 -> scratch@2; ordered after [0, 1]
-    scatter(into: Push<1, Swift.Never, Swift.Double>(shape: Shape<1>([4]), into: scratch), shape: Shape<1>([4]), index: { i in [3 - i[0]] }).drain(from: n6, using: .sequential())
+    scatter(into: Push<1, Swift.Never, Swift.Double>(shape: Shape<1>([4]), into: scratch), shape: Shape<1>([4]), index: { i in Index([3 - i[0]]) }).drain(from: n6, using: .sequential())
 }

@@ -2,13 +2,16 @@
 import Foundation
 import PackageDescription
 
+let ganglineDependency: Package.Dependency = ProcessInfo.processInfo.environment["GANGLINE_PATH"].map {
+    .package(name: "swift-gangline", path: $0)
+} ?? .package(url: "https://github.com/dataparallel-swift/swift-gangline.git", exact: "0.1.0")
+
 let package = Package(
     name: "GanglinePluginProbe",
     platforms: [.macOS("26.0")],
     products: [.executable(name: "PluginNumerical", targets: ["PluginNumerical"])],
     dependencies: [
-        .package(name: "swift-gangline",
-                 path: ProcessInfo.processInfo.environment["GANGLINE_PATH"] ?? "../../../swift-gangline"),
+        ganglineDependency,
     ],
     targets: [
         .target(name: "GanglineDifferentiation"),

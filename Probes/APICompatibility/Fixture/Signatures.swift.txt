@@ -10,9 +10,9 @@ func signatureChecks(_ input: UnsafeBufferPointer<Double>, _ output: UnsafeMutab
         if value < 0 { throw .invalid }
         return Int(value)
     }
-    let grid = gather(mapped, shape: Shape<2>([2, 2])) { (i: Index<2>) throws(Problem) -> Index<1> in [i[0] * 2 + i[1]] }
+    let grid = gather(mapped, shape: Shape<2>([2, 2])) { (i: Index<2>) throws(Problem) -> Index<1> in Index([i[0] * 2 + i[1]]) }
     let sink = Push<1, Problem, Double>(shape: Shape<1>([4]), into: output)
         .contramap { (value: Int) throws(Problem) -> Double in Double(value) }
-    try scatter(into: sink, shape: Shape<2>([2, 2])) { (i: Index<2>) throws(Problem) -> Index<1>? in [i[0] * 2 + i[1]] }
+    try scatter(into: sink, shape: Shape<2>([2, 2])) { (i: Index<2>) throws(Problem) -> Index<1>? in Index([i[0] * 2 + i[1]]) }
         .drain(from: grid, using: .sequential())
 }

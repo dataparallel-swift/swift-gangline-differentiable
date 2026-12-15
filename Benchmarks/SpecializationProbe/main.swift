@@ -28,7 +28,7 @@ func chunks(_ source: Pull<1, Never, Double>, scratch: inout [Double], chunkCoun
     scratch.withUnsafeMutableBufferPointer { buffer in
         let storage = MutableStorageView(source: Pull(from: UnsafeBufferPointer(buffer)), sink: Push(into: buffer))
         withUnsafeMutablePointer(to: &result) { pointer in
-            source.reduceChunks(0, { $0 + $1 }, into: Push(shape: Shape<0>([]), into: UnsafeMutableBufferPointer(start: pointer, count: 1)), scratch: storage, chunkCount: chunkCount, using: .sequential())
+            source.reduceAll(0, { $0 + $1 }, into: Push(shape: Shape<0>([]), into: UnsafeMutableBufferPointer(start: pointer, count: 1)), scratch: storage, strategy: .chunked(chunkCount: chunkCount), using: .sequential())
         }
     }
     return result

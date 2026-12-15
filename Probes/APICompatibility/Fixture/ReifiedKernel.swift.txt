@@ -13,10 +13,10 @@ public func kernel(_ input: UnsafeBufferPointer<Double>,
     let sink = Push<1, Never, Double>(shape: shape, into: scratch)
     sink.drain(from: shared, using: .sequential())
     let reread = Pull(shape: shape, from: UnsafeBufferPointer(scratch))
-    let routed = gather(reread, shape: shape) { i in [route[i[0]]] }
+    let routed = gather(reread, shape: shape) { i in Index([route[i[0]]]) }
     let outputSink = Push<1, Never, Double>(shape: shape, into: output)
     outputSink.contramap { (value: Int) in Double(value) + 0.25 }
         .drain(from: routed.map { Int($0) }, using: .sequential())
-    scatter(into: sink, shape: shape) { i in [3 - i[0]] }
+    scatter(into: sink, shape: shape) { i in Index([3 - i[0]]) }
         .drain(from: shared.map { $0 + 1 }, using: .sequential())
 }

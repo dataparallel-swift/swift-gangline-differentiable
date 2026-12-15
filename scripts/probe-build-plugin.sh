@@ -12,9 +12,6 @@ fi
 readonly PROBE_RUN="$2"
 readonly PROBE_PACKAGE="${PROBE_RUN}/package"
 readonly PROBE_SCRATCH="${PROBE_RUN}/build"
-# run-linux supplies this for the read-only container mount; native Linux needs
-# an absolute path because this isolated copy is deeper than the tracked package.
-export GANGLINE_PATH="${GANGLINE_PATH:-${ROOT_DIR}/../swift-gangline}"
 
 build() {
   swift build --configuration release --package-path "${PROBE_PACKAGE}" \

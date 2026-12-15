@@ -62,9 +62,9 @@ package when ready rather than expanding this support into another framework.
 ## Dependencies and storage
 
 The reference imports Foundation, Gangline and GanglineSequential. Rank-one Double
-execution needs no Multiarray. Linux runs use a read-only local upstream mount;
-[development instructions](DEVELOPMENT.md) own setup and overrides. Optional Swift
-AD controls add the local swift-differentiation package only when requested.
+execution uses the pinned Gangline release. You can override it during development.
+Optional Swift AD controls require a separate swift-differentiation checkout.
+[Development setup](DEVELOPMENT.md)
 
 Residuals are explicit owned values. Pointer-backed endpoints live only within
 synchronous buffer borrows. Their local source comments own aliasing and lifetime

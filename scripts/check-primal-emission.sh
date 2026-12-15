@@ -6,11 +6,13 @@ if [[ "$(uname -s)" != "Linux" ]]; then
   exec "${ROOT_DIR}/scripts/run-linux.sh" scripts/check-primal-emission.sh "$@"
 fi
 cd "${ROOT_DIR}"
-readonly DEPENDENCY="${GANGLINE_PATH:-../swift-gangline}"
 readonly OUTPUT="${ROOT_DIR}/.build/emitted-primals"
-revision="$(git -C "${DEPENDENCY}" rev-parse HEAD)"
-if [[ -n "$(git -C "${DEPENDENCY}" status --porcelain)" ]]; then
-  revision="${revision} (dirty working tree)"
+revision="Gangline 0.1.0"
+if [[ -n "${GANGLINE_PATH:-}" ]]; then
+  revision="$(git -C "${GANGLINE_PATH}" rev-parse HEAD 2>/dev/null || echo 'local checkout without Git metadata')"
+  if [[ -n "$(git -C "${GANGLINE_PATH}" status --porcelain 2>/dev/null)" ]]; then
+    revision="${revision} (dirty working tree)"
+  fi
 fi
 export GANGLINE_EMITTED_REVISION="${revision}"
 export GANGLINE_EMITTED_DIRECTORY="${OUTPUT}/Sources/PrimalChecks"

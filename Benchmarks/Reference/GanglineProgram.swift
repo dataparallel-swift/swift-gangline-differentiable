@@ -36,7 +36,7 @@ public struct Routing: Sendable {
         }
         self.count = count
         self.indices = indices
-        self.forwardScratchCount = max(treeReductionScratchCount(count), treeReductionScratchCount(indices.count))
+        self.forwardScratchCount = max(ReduceAllStrategy.tree.scratchCount(for: count), ReduceAllStrategy.tree.scratchCount(for: indices.count))
     }
 
     func validate(_ x: [Double]) throws {
@@ -124,7 +124,7 @@ public func reverse(_ saved: Residuals, seeds: OutputCotangents) -> InputCotange
     var dh = [Double](repeating: 0, count: count)
     var dx = [Double](repeating: 0, count: count)
     var dpTerms = [Double](repeating: 0, count: count)
-    var scratch = [Double](repeating: 0, count: treeReductionScratchCount(count))
+    var scratch = [Double](repeating: 0, count: ReduceAllStrategy.tree.scratchCount(for: count))
 
     dh.withUnsafeMutableBufferPointer { dhBuffer in
         // Both endpoints address this one initialized accumulator. They stay in
@@ -187,8 +187,8 @@ func upstreamTreeSum(_ source: Pull<1, Never, Double>, scratch: inout [Double]) 
         )
         withUnsafeMutablePointer(to: &result) { pointer in
             let output = UnsafeMutableBufferPointer(start: pointer, count: 1)
-            source.reduceTree(0, { $0 + $1 }, into: Push(shape: Shape<0>([]), into: output),
-                              scratch: storage, using: .sequential())
+            source.reduceAll(0, { $0 + $1 }, into: Push(shape: Shape<0>([]), into: output),
+                             scratch: storage, strategy: .tree, using: .sequential())
         }
     }
     return result

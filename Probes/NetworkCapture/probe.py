@@ -128,7 +128,7 @@ class Network:
             if s.kind == "gather":
                 route = route_literal(s.arg)
                 return (f"gather({expression(s.upstream)}, shape: Shape<1>([{s.count}])) "
-                        f"{{ i in [{route}[i[0]]] }}")
+                        f"{{ i in Index([{route}[i[0]]]) }}")
             raise ValueError("unknown source")
 
         statements = []
@@ -147,7 +147,7 @@ class Network:
                 raise ValueError("unknown sink")
             if sink.route is not None:
                 route = route_literal(sink.route)
-                remap = f"{route}[i[0]].map {{ [$0] }}" if None in sink.route else f"[{route}[i[0]]]"
+                remap = f"{route}[i[0]].map {{ Index([$0]) }}" if None in sink.route else f"Index([{route}[i[0]]])"
                 target = (f"scatter(into: {target}, shape: Shape<1>([{source.count}])) "
                           f"{{ i in {remap} }}")
             statements.append(f"    let sink{i} = {target}")
@@ -274,11 +274,13 @@ print("a=\\(a), b=\\(b), out=\\(out)")
 MANIFEST = '''// swift-tools-version: 6.2
 import Foundation
 import PackageDescription
+let ganglineDependency: Package.Dependency = ProcessInfo.processInfo.environment["GANGLINE_PATH"].map {
+    .package(name: "swift-gangline", path: $0)
+} ?? .package(url: "https://github.com/dataparallel-swift/swift-gangline.git", exact: "0.1.0")
 let package = Package(
     name: "NetworkCaptureProbe",
     platforms: [.macOS("26.0")],
-    dependencies: [.package(name: "swift-gangline",
-        path: ProcessInfo.processInfo.environment["GANGLINE_PATH"] ?? "../../../../swift-gangline")],
+    dependencies: [ganglineDependency],
     targets: [.executableTarget(name: "NetworkCaptureGenerated", dependencies: [
         .product(name: "Gangline", package: "swift-gangline"),
         .product(name: "GanglineSequential", package: "swift-gangline")

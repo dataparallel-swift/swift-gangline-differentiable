@@ -281,15 +281,15 @@ private final class SwiftEmitter {
             // Push.drain evaluates the destination expression before its source,
             // matching the upstream-only reference programs.
             return try call.prefix + "(" + push(destination) + ").drain(from: " + pull(source) + ", " + call.arguments + ")"
-        case let .reduceTree(r): return try reduce(r, method: "reduceTree", extra: "")
-        case let .reduceChunks(r, chunks): return try reduce(r, method: "reduceChunks", extra: ", chunkCount: " + fragment(chunks))
+        case let .reduceTree(r): return try reduce(r, strategy: ".tree")
+        case let .reduceChunks(r, chunks): return try reduce(r, strategy: ".chunked(chunkCount: " + fragment(chunks) + ")")
         }
     }
 
-    func reduce(_ r: Reduction, method: String, extra: String) throws -> String {
+    func reduce(_ r: Reduction, strategy: String) throws -> String {
         let call = try execution(r.execution)
-        return try call.prefix + "(" + pull(r.source) + ")." + method + "(" + fragment(r.initial) + ", " + fragment(r.combining)
-            + ", into: " + push(r.output) + ", scratch: " + fragment(r.scratch.value) + extra + ", " + call.arguments + ")"
+        return try call.prefix + "(" + pull(r.source) + ").reduceAll(" + fragment(r.initial) + ", " + fragment(r.combining)
+            + ", into: " + push(r.output) + ", scratch: " + fragment(r.scratch.value) + ", strategy: " + strategy + ", " + call.arguments + ")"
     }
 
     func indent(_ text: String) -> String {

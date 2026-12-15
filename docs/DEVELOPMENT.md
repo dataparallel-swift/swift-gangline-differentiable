@@ -1,44 +1,34 @@
 # Development dependencies and validation
 
-This research checkout builds the core network IR, executable references and tests.
-## Local dependency setup
+## Get started
 
-`Package.swift` uses `GANGLINE_PATH`, defaulting to `../swift-gangline`. The source
-must provide `reduceTree`, `reduceChunks`, Gangline and GanglineSequential.
-The Gangline 0.1.0 tag uses a different reduction API.
-Check revision and dirty state before comparing results:
+The default dependency is Gangline 0.1.0. SwiftPM resolves it and SwiftSyntax
+from public repositories using Package.resolved. For local Gangline
+development, point GANGLINE_PATH at a compatible checkout.
 
-```sh
-git -C ../swift-gangline rev-parse HEAD
-git -C ../swift-gangline status --short
-GANGLINE_PATH=/path/to/swift-gangline scripts/test-linux.sh
-```
+    GANGLINE_PATH=/path/to/swift-gangline scripts/test-linux.sh
 
-## Linux and macOS
+Use Swift 6.3.3 on Ubuntu Noble for validation. On macOS,
+start Podman to run the Linux scripts. When GANGLINE_PATH is set, the runner
+mounts that checkout read-only. Relative overrides resolve from this
+repository when using the scripts. You can also run the package tests with
+Swift directly on macOS 26 or later.
 
-Linux in `docker.io/library/swift:6.3.3-noble` is authoritative. On macOS, start
-Podman if needed. The runner mounts this repository writable at `/workspace` and
-Gangline read-only at `/dependencies/swift-gangline`, translating the override
-accordingly. Relative host overrides resolve from this repository. Native Linux
-runs commands directly rather than installing a container compiler.
+    swift test -c release
 
-```sh
-scripts/run-linux.sh swift --version
-scripts/build-linux.sh
-scripts/test-linux.sh
-scripts/preflight.sh
-python3 scripts/check-research-docs.py
-```
+## Validation
 
-Native macOS validation is also supported:
+    scripts/test-linux.sh
+    scripts/check-ir-grammar.sh
+    scripts/check-primal-emission.sh
+    python3 scripts/check-research-docs.py
 
-```sh
-swift test -c release --scratch-path .build/macos/release
-```
+Install the pinned SwiftFormat and SwiftLint tools for preflight. Preflight
+also needs Git and ripgrep.
 
-Record the native compiler version; native success does not replace Linux checks.
-SwiftFormat/SwiftLint versions must match their repository pin files. Preflight
-also needs Bash, Git and ripgrep. There is no DocC build while no public API exists.
+    scripts/install-swiftformat.sh
+    scripts/install-swiftlint.sh
+    scripts/preflight.sh
 
 ## Core IR
 

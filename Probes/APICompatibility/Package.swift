@@ -6,10 +6,14 @@ import PackageDescription
 // Experimental toolchain modules, not a portable swift-syntax dependency setup.
 let host = ProcessInfo.processInfo.environment["SWIFT_HOST_LIB"] ?? "/usr/lib/swift/host"
 let mode: [SwiftSetting] = ProcessInfo.processInfo.environment["MACRO_CAPTURE"] == "1" ? [.define("MACRO_CAPTURE")] : []
+let ganglineDependency: Package.Dependency = ProcessInfo.processInfo.environment["GANGLINE_PATH"].map {
+    .package(name: "swift-gangline", path: $0)
+} ?? .package(url: "https://github.com/dataparallel-swift/swift-gangline.git", exact: "0.1.0")
+
 let package = Package(
     name: "APICompatibility",
     platforms: [.macOS("26.0")],
-    dependencies: [.package(name: "swift-gangline", path: ProcessInfo.processInfo.environment["GANGLINE_PATH"] ?? "../../../swift-gangline")],
+    dependencies: [ganglineDependency],
     targets: [
         .target(name: "ScalarSupport"),
         .target(name: "SyntaxSupport", swiftSettings: [.unsafeFlags(["-I", host])],

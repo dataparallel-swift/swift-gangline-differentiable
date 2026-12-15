@@ -21,8 +21,8 @@ are separate experiments. Automatic differentiation remains future work.
 
 ## Development
 
-Place a compatible Gangline checkout at ../swift-gangline or set GANGLINE_PATH
-to its location. Linux on Noble is the primary validation environment.
+SwiftPM resolves Gangline 0.1.0 by default. Set GANGLINE_PATH to use a
+compatible local checkout. Linux on Noble is the primary validation environment.
 
     scripts/build-linux.sh
     scripts/test-linux.sh
