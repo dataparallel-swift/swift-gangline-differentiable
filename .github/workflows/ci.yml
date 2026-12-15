@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux / Swift 6.3.3
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: docker.io/library/swift:6.3.3-noble
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install validation tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends curl python3 ripgrep unzip
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          scripts/install-swiftformat.sh
+          scripts/install-swiftlint.sh
+      - name: Check formatting and documentation
+        run: |
+          scripts/preflight.sh
+          python3 scripts/check-research-docs.py
+      - name: Run release tests
+        run: scripts/test-linux.sh --force-resolved-versions
+      - name: Check the IR grammar
+        run: scripts/check-ir-grammar.sh
+      - name: Compile and run emitted kernels
+        run: scripts/check-primal-emission.sh

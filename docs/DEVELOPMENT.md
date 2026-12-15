@@ -8,7 +8,7 @@ development, point GANGLINE_PATH at a compatible checkout.
 
     GANGLINE_PATH=/path/to/swift-gangline scripts/test-linux.sh
 
-Use Swift 6.3.3 on Ubuntu Noble for validation. On macOS,
+Use Swift 6.3.3 on Ubuntu Noble for the same environment as CI. On macOS,
 start Podman to run the Linux scripts. When GANGLINE_PATH is set, the runner
 mounts that checkout read-only. Relative overrides resolve from this
 repository when using the scripts. You can also run the package tests with
